@@ -45,7 +45,7 @@
 - [x] T-005 コンテナ構成：tamacat-httpd 1.7、統合 DB（MySQL）、Zabbix 6.0 / 7.0（MySQL）。podman で、compose.yml と同じ構成を個別に起動して確認。`docker compose` での起動そのものは未確認
 - [x] T-006 WAR を tamacat-httpd の `webapps/` に配置して起動確認（tamacat-httpd 1.7.0-b20261120 のイメージで `/health` が UP）
 - [x] T-007 統合管理 DB の簡易マイグレーション（`schema_version` + `V###__*.sql` + チェックサム + 名前付きロック）。V001 を MySQL 8.4 に適用し、再起動時は「最新」と判定されることを確認
-- [ ] T-008 CI：ビルド、テスト、SBOM、dependency-review、Dependabot — **ワークフロー作成済み、GitHub 上では未実行**（npm は T-107 で追加）
+- [x] T-008 CI：ビルド、テスト、SBOM、dependency-review、Dependabot（npm は T-107 で追加）。GitHub Actions で build（npm audit・テスト・CycloneDX SBOM・WAR）と dependency-review の成功を確認（Dependabot のプルリクエスト #15〜#17、2026-12-03）
 
 ### P1 認証・ユーザー・サーバー登録
 - [x] T-101 ログイン / ログアウト（PBKDF2 600,000 回、セッション固定化対策、ロックアウト、初期管理者、パスワード変更の強制、リクエストごとのユーザー再読み込み）
