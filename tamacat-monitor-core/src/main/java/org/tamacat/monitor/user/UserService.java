@@ -230,6 +230,7 @@ public final class UserService {
 			String hash = hasher.hash(password);
 			db.inTransaction(tx -> {
 				repo.updatePassword(tx, userId, hash, true, clock.instant());
+				repo.rotateSessionKey(tx, userId);
 				audit.record(tx, actor, null, "user", u.loginId(), "resetPassword", Result.SUCCESS, null);
 				return null;
 			});
@@ -257,6 +258,7 @@ public final class UserService {
 			String hash = hasher.hash(next);
 			db.inTransaction(tx -> {
 				repo.updatePassword(tx, userId, hash, false, clock.instant());
+				repo.rotateSessionKey(tx, userId);
 				audit.record(tx, actor, null, "user", u.loginId(), "changePassword", Result.SUCCESS, null);
 				return null;
 			});
@@ -264,6 +266,28 @@ public final class UserService {
 			PasswordHasher.wipe(current);
 			PasswordHasher.wipe(next);
 		}
+	}
+
+	// ---- stateless sessions: tokens are signed with a key derived from the user's session key ----
+
+	/** The user's session key, or empty (no sign-in yet, or the user does not exist). */
+	public Optional<byte[]> sessionKey(long userId) {
+		return repo.findSessionKey(db, userId);
+	}
+
+	/** The session key for a new sign-in, created at the user's first sign-in. */
+	public byte[] sessionKeyForSignIn(long userId) {
+		return db.inTransaction(tx -> repo.findSessionKey(tx, userId).orElseGet(() -> repo.rotateSessionKey(tx, userId)));
+	}
+
+	/** Signs out every session of the user (all browsers, all nodes) by replacing the session key. */
+	public void signOutEverywhere(long userId, Actor actor) {
+		db.inTransaction(tx -> {
+			repo.rotateSessionKey(tx, userId);
+			audit.record(tx, actor, null, "session", actor.loginId() == null ? String.valueOf(userId) : actor.loginId(), "logout",
+					Result.SUCCESS, null);
+			return null;
+		});
 	}
 
 	public void unlock(long userId, Actor actor) {

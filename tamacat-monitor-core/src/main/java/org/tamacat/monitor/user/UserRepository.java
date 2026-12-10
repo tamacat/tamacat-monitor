@@ -21,6 +21,8 @@ import org.tamacat.sql.SqlOperations;
 /** Central DB access for users, roles, server assignments and host group scopes. */
 public final class UserRepository {
 
+	private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
 	/** Password hash and lock state, read only for authentication. */
 	public record Credential(long userId, String passwordHash, boolean enabled, int failedCount, Instant lockedUntil) {
 	}
@@ -120,6 +122,20 @@ public final class UserRepository {
 		return db.update(PreparedSql.of("update users set password_hash = ?, must_change_password = ?, "
 				+ "password_changed_at = ?, failed_count = 0, locked_until = null, updated_at = ? where user_id = ?",
 				passwordHash, mustChange, now, now, userId));
+	}
+
+	/** The user's session key (null until the first sign-in). */
+	public Optional<byte[]> findSessionKey(SqlOperations db, long userId) {
+		return db.queryOne(PreparedSql.of("select session_key from users where user_id = ? and session_key is not null", userId),
+				r -> r.getBytes("session_key"));
+	}
+
+	/** Replaces the user's session key: every token signed with the old key stops being valid. */
+	public byte[] rotateSessionKey(SqlOperations db, long userId) {
+		byte[] key = new byte[32];
+		RANDOM.nextBytes(key);
+		db.update(PreparedSql.of("update users set session_key = ? where user_id = ?", key, userId));
+		return key;
 	}
 
 	public void recordLoginSuccess(SqlOperations db, long userId, Instant now) {

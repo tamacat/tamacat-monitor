@@ -55,6 +55,7 @@
 - [x] T-105 `dbversion` によるバージョン判定。未対応バージョン・接続エラー・更新用アカウントなし・参照専用設定のいずれかなら更新不可（`writable=false`）
 - [x] T-106 i18n 基盤（`ResourceBundle` に文言を一本化 + Cloudscape `I18nProvider`、ユーザーごとのロケール、ライト / ダーク）
 - [x] T-107 `tamacat-monitor-ui` ビルド基盤（npm + TypeScript 型チェック + esbuild、ページ単位バンドル、Maven から実行、CI で `npm audit`）
+- [x] T-108 ステートレスなセッション：署名付きトークン（JWT HS256、Cookie `TMONSESSION`）とサインイン途中の状態（`TMONFLOW`、5 分）。署名鍵は `secret.key` とユーザーごとの `users.session_key`（V005）から導出し、ログアウト・パスワード変更・リセットで作り直して全セッションを切断。無操作 30 分（操作中は延長）、サインインから 12 時間（`session.absolute-timeout-hours`）。スティッキーセッションなしの負荷分散に対応。確認：2 台の monitor に要求を交互に送り、サインイン・CSRF・パスワード変更・ログアウトによる全ブラウザーの切断・改ざんの拒否（15 項目）、ノード再起動後もサインインが続くこと
 
 確認：H2 での単体テスト 58 件、podman 上の tamacat-httpd b20261120 + MySQL 8.4 + Zabbix 6.0 / 7.0 でブラウザ操作（サインイン、パスワード変更、日本語切替、サーバー登録・接続テスト、ユーザー作成、ホストグループ割り当て）と curl による認可・CSRF の確認。
 

@@ -58,7 +58,7 @@ public class PageServlet extends HttpServlet {
 			return;
 		}
 		User user = WebSession.currentUser(req);
-		if (page.bundle().equals("login") && WebSession.userId(req.getSession(false)) != null) {
+		if (page.bundle().equals("login") && WebSession.userId(req) != null) {
 			res.sendRedirect(req.getContextPath() + "/");
 			return;
 		}

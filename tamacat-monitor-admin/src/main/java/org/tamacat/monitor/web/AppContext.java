@@ -38,11 +38,12 @@ public final class AppContext implements AutoCloseable {
 	private final TemplateLinkService templateLinks;
 	private final MfaService mfa;
 	private final PasskeyService passkeys;
+	private final org.tamacat.monitor.web.session.SessionTokens sessions;
 	private final Clock clock;
 	private final String version;
 
 	AppContext(AppConfig config, PooledDatabase central, ZabbixDatabases zabbixDatabases, UserService users,
-			ZabbixServerService servers, ZabbixQueryService zabbix, DashboardService dashboard, HostGroupWriteService hostGroupWrites, HostWriteService hostWrites, ItemWriteService itemWrites, ActionWriteService actionWrites, TemplateLinkService templateLinks, MfaService mfa, PasskeyService passkeys, Clock clock,
+			ZabbixServerService servers, ZabbixQueryService zabbix, DashboardService dashboard, HostGroupWriteService hostGroupWrites, HostWriteService hostWrites, ItemWriteService itemWrites, ActionWriteService actionWrites, TemplateLinkService templateLinks, MfaService mfa, PasskeyService passkeys, org.tamacat.monitor.web.session.SessionTokens sessions, Clock clock,
 			String version) {
 		this.config = config;
 		this.central = central;
@@ -58,6 +59,7 @@ public final class AppContext implements AutoCloseable {
 		this.templateLinks = templateLinks;
 		this.mfa = mfa;
 		this.passkeys = passkeys;
+		this.sessions = sessions;
 		this.clock = clock;
 		this.version = version;
 	}
@@ -132,6 +134,10 @@ public final class AppContext implements AutoCloseable {
 
 	public PasskeyService passkeys() {
 		return passkeys;
+	}
+
+	public org.tamacat.monitor.web.session.SessionTokens sessions() {
+		return sessions;
 	}
 
 	public Clock clock() {

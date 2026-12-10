@@ -1,4 +1,4 @@
-<%@ page contentType="text/html; charset=UTF-8" isErrorPage="true" %>
+<%@ page contentType="text/html; charset=UTF-8" isErrorPage="true" session="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="en">

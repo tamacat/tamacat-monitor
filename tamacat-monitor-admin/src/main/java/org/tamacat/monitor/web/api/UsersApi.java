@@ -74,7 +74,12 @@ public class UsersApi extends ApiServlet {
 			ApiSupport.write(res, 201, ApiSupport.user(u).build());
 		} else if (seg.length == 2 && seg[1].equals("password")) {
 			JsonObject b = ApiSupport.readObject(req);
-			users().resetPassword(id(seg[0]), ApiSupport.chars(b, "password"), WebSession.actor(req));
+			long target = id(seg[0]);
+			users().resetPassword(target, ApiSupport.chars(b, "password"), WebSession.actor(req));
+			// the reset signed out every session of the user; an administrator resetting their own password stays signed in here
+			if (target == user(req).userId()) {
+				WebSession.reissue(req);
+			}
 			ok(res);
 		} else if (seg.length == 3 && seg[1].equals("mfa") && seg[2].equals("reset")) {
 			// T-602 / T-801: turn off two-factor authentication and remove the passkeys of a user who lost the device

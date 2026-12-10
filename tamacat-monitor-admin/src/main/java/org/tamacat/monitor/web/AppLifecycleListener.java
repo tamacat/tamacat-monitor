@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.tamacat.monitor.audit.AuditLog;
 import org.tamacat.monitor.config.AppConfig;
+import org.tamacat.monitor.web.session.SessionTokens;
 import org.tamacat.monitor.config.DatabaseFactory;
 import org.tamacat.monitor.config.DatabaseFactory.PooledDatabase;
 import org.tamacat.monitor.security.PasswordHasher;
@@ -70,7 +71,7 @@ public class AppLifecycleListener implements ServletContextListener {
 		ServletContext sc = sce.getServletContext();
 		JdbcDriverCleanup.beforeStart();
 		AppConfig config = AppConfig.load();
-		configureSessionCookie(sc, config);
+		configureContainerSessions(sc);
 
 		PooledDatabase central = null;
 		ZabbixDatabases zabbixDatabases = null;
@@ -109,7 +110,20 @@ public class AppLifecycleListener implements ServletContextListener {
 			bootstrapAdmin(config, users);
 			String version = config.get("app.version", AppLifecycleListener.class.getPackage().getImplementationVersion() != null
 					? AppLifecycleListener.class.getPackage().getImplementationVersion() : String.valueOf(System.currentTimeMillis()));
-			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, clock,
+			SessionTokens sessions = new SessionTokens(cipher, new SessionTokens.SessionKeys() {
+				@Override
+				public java.util.Optional<byte[]> find(long userId) {
+					return users.sessionKey(userId);
+				}
+
+				@Override
+				public byte[] forSignIn(long userId) {
+					return users.sessionKeyForSignIn(userId);
+				}
+			}, Duration.ofMinutes(config.getInt("session.timeout-minutes", 30)),
+					Duration.ofHours(config.getInt("session.absolute-timeout-hours", 12)),
+					config.getBoolean("session.cookie-secure", true));
+			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, sessions, clock,
 					version));
 		} catch (RuntimeException e) {
 			if (zabbixDatabases != null) {
@@ -147,15 +161,16 @@ public class AppLifecycleListener implements ServletContextListener {
 	}
 
 	/**
-	 * Session cookie: HttpOnly, SameSite=Strict, Secure unless {@code session.cookie-secure=false}
-	 * (plain-HTTP development only). Uses the Servlet 6 API, no Tomcat-specific settings.
+	 * Sessions are stateless (signed cookies, see SessionTokens): the container's HttpSession is not used.
+	 * Should something create one anyway, its cookie gets a name of its own and a short lifetime, and it
+	 * still carries no state of the application.
 	 */
-	static void configureSessionCookie(ServletContext sc, AppConfig config) {
+	static void configureContainerSessions(ServletContext sc) {
 		SessionCookieConfig cookie = sc.getSessionCookieConfig();
-		cookie.setName("TMONSESSION");
+		cookie.setName("TMON_UNUSED_HTTPSESSION");
 		cookie.setHttpOnly(true);
-		cookie.setSecure(config.getBoolean("session.cookie-secure", true));
+		cookie.setSecure(true);
 		cookie.setAttribute("SameSite", "Strict");
-		sc.setSessionTimeout(config.getInt("session.timeout-minutes", 30));
+		sc.setSessionTimeout(1);
 	}
 }

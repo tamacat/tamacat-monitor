@@ -37,6 +37,11 @@ public class SessionApi extends ApiServlet {
 		String path = req.getServletPath() + (req.getPathInfo() == null ? "" : req.getPathInfo());
 		switch (path) {
 			case "/api/logout" -> {
+				// stateless sessions: replacing the user's session key signs out all of the user's sessions
+				User u = WebSession.currentUser(req);
+				if (u != null) {
+					app().users().signOutEverywhere(u.userId(), WebSession.actor(req));
+				}
 				WebSession.logout(req);
 				ApiSupport.write(res, 200, Json.createObjectBuilder().add("ok", true).build());
 			}

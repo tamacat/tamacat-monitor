@@ -69,6 +69,7 @@ public class MeApi extends ApiServlet {
 		JsonObject body = ApiSupport.readObject(req);
 		app().users().changeOwnPassword(u.userId(), ApiSupport.chars(body, "currentPassword"),
 				ApiSupport.chars(body, "newPassword"), WebSession.actor(req));
+		WebSession.reissue(req); // the password change replaced the session key: keep this session, end the others
 		ApiSupport.write(res, 200, Json.createObjectBuilder().add("ok", true).build());
 	}
 

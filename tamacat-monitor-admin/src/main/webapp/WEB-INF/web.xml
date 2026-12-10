@@ -20,10 +20,14 @@
     </jsp-property-group>
   </jsp-config>
 
-  <!-- Filter order: security headers, CSRF, authentication -->
+  <!-- Filter order: security headers, session (signed cookies), CSRF, authentication -->
   <filter>
     <filter-name>securityHeaders</filter-name>
     <filter-class>org.tamacat.monitor.web.filter.SecurityHeadersFilter</filter-class>
+  </filter>
+  <filter>
+    <filter-name>session</filter-name>
+    <filter-class>org.tamacat.monitor.web.filter.SessionFilter</filter-class>
   </filter>
   <filter>
     <filter-name>csrf</filter-name>
@@ -38,6 +42,10 @@
     <url-pattern>/*</url-pattern>
     <dispatcher>REQUEST</dispatcher>
     <dispatcher>ERROR</dispatcher>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>session</filter-name>
+    <url-pattern>/*</url-pattern>
   </filter-mapping>
   <filter-mapping>
     <filter-name>csrf</filter-name>
