@@ -36,7 +36,7 @@ public class AuthFilter extends HttpFilter {
 			chain.doFilter(req, res);
 			return;
 		}
-		Long userId = WebSession.userId(req.getSession(false));
+		Long userId = WebSession.userId(req);
 		User user = null;
 		if (userId != null) {
 			AppContext app = AppContext.of(getServletContext());

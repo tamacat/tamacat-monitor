@@ -1,5 +1,6 @@
 package org.tamacat.monitor.user;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -189,6 +190,28 @@ class UserServiceTest {
 		// dropping SERVER_ADMIN clears server assignments
 		service.update(sa.userId(), input("sa1", Role.OPERATOR), admin);
 		assertEquals(Set.of(), service.serverIds(sa.userId()));
+	}
+
+	@Test
+	void sessionKeyIsCreatedAtSignInAndReplacedBySignOutAndPasswordChanges() {
+		long id = service.findAll().get(0).userId();
+		assertTrue(service.sessionKey(id).isEmpty(), "no key before the first sign-in");
+		byte[] first = service.sessionKeyForSignIn(id);
+		assertEquals(32, first.length);
+		assertArrayEquals(first, service.sessionKeyForSignIn(id), "a second sign-in keeps the key (other sessions stay)");
+		assertArrayEquals(first, service.sessionKey(id).orElseThrow());
+
+		service.signOutEverywhere(id, admin);
+		byte[] afterLogout = service.sessionKey(id).orElseThrow();
+		assertFalse(java.util.Arrays.equals(first, afterLogout));
+
+		service.changeOwnPassword(id, "initial-password-1".toCharArray(), "second-password-22".toCharArray(), admin);
+		byte[] afterChange = service.sessionKey(id).orElseThrow();
+		assertFalse(java.util.Arrays.equals(afterLogout, afterChange));
+
+		service.resetPassword(id, "third-password-333".toCharArray(), admin);
+		assertFalse(java.util.Arrays.equals(afterChange, service.sessionKey(id).orElseThrow()));
+		assertTrue(service.sessionKey(999_999).isEmpty());
 	}
 
 	@Test

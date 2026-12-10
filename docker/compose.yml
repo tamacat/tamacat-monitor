@@ -51,6 +51,9 @@ services:
       TMON_ADMIN_INITIAL_PASSWORD_FILE: /run/secrets/tmon_admin_password
       # plain HTTP in development only; keep the default (true) behind TLS
       TMON_SESSION_COOKIE_SECURE: "false"
+      # behind a load balancer / reverse proxy: its addresses (comma-separated, CIDR allowed), so that the
+      # audit log and the per-address sign-in limit use the client address from its X-Forwarded-For
+      # TMON_SECURITY_TRUSTED_PROXIES: 10.0.0.0/8
       # passkeys: the RP ID is the host name of the tamacat-monitor URL (an IP address cannot be used:
       # open http://localhost:8080/monitor/, not 127.0.0.1); origins as the browser sends them
       TMON_WEBAUTHN_RP_ID: localhost

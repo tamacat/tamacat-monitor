@@ -219,14 +219,21 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 ## 6. 認証・認可・セキュリティ
 
 ### 6.1 認証
-- ログイン画面（Cloudscape）から `POST /api/login` + サーバー側セッション。
+- ログイン画面（Cloudscape）から `POST /api/login`。セッションはサーバー側に状態を持たない署名付きトークン（後述「セッション」）。
 - パスワード：PBKDF2-HMAC-SHA256、既定 600,000 回（JDK 標準、設定可能）。反復回数を上げたら次回ログイン時に再ハッシュする。
 - 存在しないユーザーやロック中でも同じ時間をかけて検証し、エラー文言も 1 種類にする（ユーザーの存在を推測させない）。
-- 2 段階認証（T-602、任意設定）：TOTP（RFC 6238、HMAC-SHA1・6 桁・30 秒・前後 1 ステップ）。秘密鍵は `users.mfa_secret` に AES-256-GCM（付加データ `mfa:<user_id>`）で保存し、最後に受け付けたステップ（`mfa_last_step`）より後のコードだけを受け付ける（同じコードの再利用不可）。リカバリーコードは 10 個（約 50 ビット）で SHA-256 だけを `user_recovery_codes` に保存し、1 回限り。ログインはパスワードが正しいとセッションに「コード待ち」だけを記録し（未認証のまま）、`POST /api/login/mfa` でコードが正しければセッション ID を変えて認証済みにする。コード待ちは 5 分・5 回まで、誤りはアカウントの連続失敗に数える（ロック）。設定はアカウント画面（QR コードは画面内で生成し、外部に送らない）、解除はパスワードとコード、端末紛失時はシステム管理者がリセットする。
-- ログイン成功時に `changeSessionId()` と CSRF トークンの再発行。Cookie は HttpOnly / Secure / SameSite=Strict、名前は `TMONSESSION`。
+- 2 段階認証（T-602、任意設定）：TOTP（RFC 6238、HMAC-SHA1・6 桁・30 秒・前後 1 ステップ）。秘密鍵は `users.mfa_secret` に AES-256-GCM（付加データ `mfa:<user_id>`）で保存し、最後に受け付けたステップ（`mfa_last_step`）より後のコードだけを受け付ける（同じコードの再利用不可）。リカバリーコードは 10 個（約 50 ビット）で SHA-256 だけを `user_recovery_codes` に保存し、1 回限り。ログインはパスワードが正しいと `TMONFLOW` に「コード待ち」だけを記録し（未認証のまま）、`POST /api/login/mfa` でコードが正しければ新しいセッショントークンを発行して認証済みにする。コード待ちは 5 分・5 回まで、誤りはアカウントの連続失敗に数える（ロック）。設定はアカウント画面（QR コードは画面内で生成し、外部に送らない）、解除はパスワードとコード、端末紛失時はシステム管理者がリセットする。
+- **セッション（ステートレス）**：サーバーのメモリーにも DB にもセッションを持たない。どのノードでも同じトークンを検証できるので、ロードバランサーはスティッキーセッションなしの単純な振り分けでよい（全ノードで `secret.key` と中央 DB を共有する）。
+  - `TMONSESSION`：JWT（HS256 のみ。ヘッダーが固定値と一致しないトークンは拒否し、`alg: none` などを受け付けない）。中身はユーザー ID・サインイン時刻・発行時刻・期限・CSRF トークン。
+  - 署名鍵は `HMAC-SHA256(secret.key から導出した鍵, ユーザー ID と users.session_key)`。`session_key` はユーザーごとの 32 バイトの乱数で、初回サインインで作る。DB の内容だけではトークンを作れない。
+  - **ログアウトで `session_key` を作り直す**：そのユーザーの全セッション（全ブラウザー・全ノード）が即座に無効になる。パスワード変更・管理者によるリセットでも作り直す（本人の変更では、操作した画面のセッションだけ新しい鍵で発行し直す）。
+  - 期限：無操作 `session.timeout-minutes`（既定 30 分）。操作中は 1 分に 1 回まで発行し直して延ばす。サインインからの上限は `session.absolute-timeout-hours`（既定 12 時間）。
+  - サインイン前は CSRF トークンだけの匿名トークン（`secret.key` から導出した鍵で署名）。サインインのたびに CSRF トークンを作り直す（固定化対策）。
+  - `TMONFLOW`：2 段階目の待ち・WebAuthn のチャレンジ・設定中の TOTP 秘密鍵（AES-256-GCM で暗号化）を入れる 5 分の署名付きトークン。並行する要求がセッショントークンを発行し直しても消えないように分けている。サーバーに状態がないためチャレンジの使用済みは記録できず、5 分以内に Cookie と応答の組を盗まれると再送できる（TLS 前提）。コードの誤りは DB のアカウント失敗回数に数えるので、総当たりの上限はこれまでどおり。
+  - Cookie は HttpOnly / Secure / SameSite=Strict。サーブレットコンテナの `HttpSession` は使わない（JSP も `session="false"`）。
 - ロックアウト：連続 5 回失敗で 15 分（設定可能）。すべての試行を `login_attempts` と `audit_log` に記録する。
 - 初期管理者：ユーザーが 0 人のとき `TMON_ADMIN_INITIAL_PASSWORD(_FILE)` から作成し、初回サインインでパスワード変更を強制する。管理者が再設定したパスワードも同様。
-- セッションにはユーザー ID だけを持ち、**リクエストごとに DB からユーザーを読み直す**。ロール変更・無効化・ロックが即座に反映される。
+- トークンにはユーザー ID だけを持ち、**リクエストごとに DB からユーザーと session_key を読み直す**。ロール変更・無効化・ロックが即座に反映される。
 - パスキー（T-801、WebAuthn）：`TMON_WEBAUTHN_RP_ID` を設定すると有効。2 通りに使う。
   - **パスキーだけでサインイン**：ログイン ID を入力しない discoverable credential。ユーザー検証（生体認証・PIN）を必須にするので、パスキー 1 つで多要素の扱い。失敗は接続元ごとの失敗に数える。
   - **パスワードの後の 2 段階目**：TOTP の代わりに、そのユーザーのパスキー（ユーザー検証は不要）。失敗はアカウントの連続失敗に数える。パスキーか TOTP があるユーザーは、パスワードの後に必ず 2 段階目を求める。
@@ -250,7 +257,10 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 
 ### 6.3 その他
 - 秘密情報（Zabbix DB パスワード）は AES-256-GCM で暗号化する。鍵は `TMON_SECRET_KEY(_FILE)`（base64 の 32 バイト）。暗号化時の付加データに「列名:サーバー ID」を入れ、別の行や列に値をコピーしても復号できないようにする。パスワードは API から返さない（書き込み専用）。
-- ログインの失敗制限：アカウントごと（既定 5 回で 15 分ロック）に加え、接続元ごと（既定 15 分に 20 回失敗で拒否）。接続元は `X-Forwarded-For` をループバックからの要求でだけ信頼し、末尾の値を使う（T-503、docs/SECURITY.md）。
+- ログインの失敗制限：アカウントごと（既定 5 回で 15 分ロック）に加え、接続元ごと（既定 15 分に 20 回失敗で拒否）。接続元は次のとおり決める（`ClientAddress`、T-503・T-109、docs/SECURITY.md）。
+  - tamacat-httpd は `X-Forwarded-For` を自分に接続してきたアドレスに置き換えて内蔵 Tomcat に渡す（利用者は偽れない）。既定ではこれが接続元。
+  - ロードバランサーやリバースプロキシの後ろでは、そのアドレスを `security.trusted-proxies`（`TMON_SECURITY_TRUSTED_PROXIES`、カンマ区切り、CIDR 可）に設定する。接続してきたのが信頼するプロキシのときだけ、tamacat-httpd が受け取った `X-Forwarded-For`（`RewriteXFFHeaderFilter` が `X-Reverse-Forwarded-For` に残す）を右から見て、信頼するプロキシでない最初のアドレスを接続元にする。それより左は利用者が書ける値なので使わない。
+  - ロードバランサーは `X-Forwarded-For` に接続元を追加すること（一般的な既定の動作）。
 - CSRF：状態を変えるリクエスト（ログインを含む）は `X-CSRF-Token` ヘッダが必須。
 - レスポンスヘッダ：CSP（`script-src 'self'; style-src 'self'`、インライン script なし）、X-Frame-Options DENY、X-Content-Type-Options、Referrer-Policy no-referrer、Permissions-Policy、HTTPS 時は HSTS。動的レスポンスは `Cache-Control: no-store`。
 - 画面の初期データは `<script type="application/json">` に入れ、`<`、`>`、`&` をエスケープする。

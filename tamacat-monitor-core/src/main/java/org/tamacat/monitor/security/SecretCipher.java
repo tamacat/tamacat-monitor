@@ -52,6 +52,20 @@ public final class SecretCipher {
 		return new SecretCipher(key);
 	}
 
+	/**
+	 * A 32-byte key for another purpose, derived from the master key with HMAC-SHA256 (e.g. the signing
+	 * key of session tokens). The same master key gives the same derived key on every node.
+	 */
+	public byte[] derive(String purpose) {
+		try {
+			javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+			mac.init(new SecretKeySpec(key.getEncoded(), "HmacSHA256"));
+			return mac.doFinal(("tmon.derive:" + purpose).getBytes(StandardCharsets.UTF_8));
+		} catch (GeneralSecurityException e) {
+			throw new IllegalStateException("key derivation failed", e);
+		}
+	}
+
 	public byte[] encrypt(String plain, String purpose) {
 		byte[] nonce = new byte[NONCE_BYTES];
 		random.nextBytes(nonce);
