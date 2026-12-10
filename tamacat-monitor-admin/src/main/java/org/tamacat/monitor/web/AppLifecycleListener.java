@@ -110,6 +110,10 @@ public class AppLifecycleListener implements ServletContextListener {
 			bootstrapAdmin(config, users);
 			String version = config.get("app.version", AppLifecycleListener.class.getPackage().getImplementationVersion() != null
 					? AppLifecycleListener.class.getPackage().getImplementationVersion() : String.valueOf(System.currentTimeMillis()));
+			ClientAddress clientAddress = ClientAddress.of(config.get("security.trusted-proxies", ""));
+			if (clientAddress.hasTrustedProxies()) {
+				LOG.info("Trusted proxies: {} (client address from {})", config.get("security.trusted-proxies", ""), ClientAddress.CHAIN_HEADER);
+			}
 			SessionTokens sessions = new SessionTokens(cipher, new SessionTokens.SessionKeys() {
 				@Override
 				public java.util.Optional<byte[]> find(long userId) {
@@ -123,7 +127,7 @@ public class AppLifecycleListener implements ServletContextListener {
 			}, Duration.ofMinutes(config.getInt("session.timeout-minutes", 30)),
 					Duration.ofHours(config.getInt("session.absolute-timeout-hours", 12)),
 					config.getBoolean("session.cookie-secure", true));
-			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, sessions, clock,
+			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, sessions, clientAddress, clock,
 					version));
 		} catch (RuntimeException e) {
 			if (zabbixDatabases != null) {

@@ -257,7 +257,10 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 
 ### 6.3 その他
 - 秘密情報（Zabbix DB パスワード）は AES-256-GCM で暗号化する。鍵は `TMON_SECRET_KEY(_FILE)`（base64 の 32 バイト）。暗号化時の付加データに「列名:サーバー ID」を入れ、別の行や列に値をコピーしても復号できないようにする。パスワードは API から返さない（書き込み専用）。
-- ログインの失敗制限：アカウントごと（既定 5 回で 15 分ロック）に加え、接続元ごと（既定 15 分に 20 回失敗で拒否）。接続元は `X-Forwarded-For` をループバックからの要求でだけ信頼し、末尾の値を使う（T-503、docs/SECURITY.md）。
+- ログインの失敗制限：アカウントごと（既定 5 回で 15 分ロック）に加え、接続元ごと（既定 15 分に 20 回失敗で拒否）。接続元は次のとおり決める（`ClientAddress`、T-503・T-109、docs/SECURITY.md）。
+  - tamacat-httpd は `X-Forwarded-For` を自分に接続してきたアドレスに置き換えて内蔵 Tomcat に渡す（利用者は偽れない）。既定ではこれが接続元。
+  - ロードバランサーやリバースプロキシの後ろでは、そのアドレスを `security.trusted-proxies`（`TMON_SECURITY_TRUSTED_PROXIES`、カンマ区切り、CIDR 可）に設定する。接続してきたのが信頼するプロキシのときだけ、tamacat-httpd が受け取った `X-Forwarded-For`（`RewriteXFFHeaderFilter` が `X-Reverse-Forwarded-For` に残す）を右から見て、信頼するプロキシでない最初のアドレスを接続元にする。それより左は利用者が書ける値なので使わない。
+  - ロードバランサーは `X-Forwarded-For` に接続元を追加すること（一般的な既定の動作）。
 - CSRF：状態を変えるリクエスト（ログインを含む）は `X-CSRF-Token` ヘッダが必須。
 - レスポンスヘッダ：CSP（`script-src 'self'; style-src 'self'`、インライン script なし）、X-Frame-Options DENY、X-Content-Type-Options、Referrer-Policy no-referrer、Permissions-Policy、HTTPS 時は HSTS。動的レスポンスは `Cache-Control: no-store`。
 - 画面の初期データは `<script type="application/json">` に入れ、`<`、`>`、`&` をエスケープする。

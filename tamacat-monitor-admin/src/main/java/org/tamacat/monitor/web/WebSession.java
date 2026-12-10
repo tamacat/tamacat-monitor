@@ -325,23 +325,13 @@ public final class WebSession {
 	}
 
 	/**
-	 * Client address. X-Forwarded-For is trusted only from a loopback peer (a reverse proxy on the same
-	 * host), and only its last entry: proxies append the address they saw, so earlier entries come from
-	 * the client and could be forged (audit log, login throttling).
+	 * Client address for the audit log and the per-address sign-in limit: the address that connected to
+	 * tamacat-httpd, or behind trusted proxies (security.trusted-proxies) the client they report. See
+	 * {@link ClientAddress}.
 	 */
 	public static String clientIp(HttpServletRequest req) {
-		String remote = req.getRemoteAddr();
-		if (remote != null && (remote.equals("127.0.0.1") || remote.equals("::1") || remote.equals("0:0:0:0:0:0:0:1"))) {
-			String xff = req.getHeader("X-Forwarded-For");
-			if (xff != null && !xff.isBlank()) {
-				String[] hops = xff.split(",");
-				String last = hops[hops.length - 1].strip();
-				if (last.length() <= 45 && last.matches("[0-9A-Fa-f:.]+")) {
-					return last;
-				}
-			}
-		}
-		return remote;
+		return AppContext.of(req.getServletContext()).clientAddress().resolve(req.getRemoteAddr(),
+				req.getHeader("X-Forwarded-For"), req.getHeader(ClientAddress.CHAIN_HEADER));
 	}
 
 	public static Actor actor(HttpServletRequest req) {
