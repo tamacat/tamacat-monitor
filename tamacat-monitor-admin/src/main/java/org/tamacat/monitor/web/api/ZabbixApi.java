@@ -39,6 +39,9 @@ import org.tamacat.monitor.zabbix.reader.ProblemReader;
  * GET /api/zabbix/hosts?server=&amp;q=&amp;group=&amp;status=&amp;limit=
  * GET /api/zabbix/problems?server=&amp;q=&amp;severity=&amp;ack=&amp;limit=
  * GET /api/zabbix/alerts?server=&amp;from=&amp;to=&amp;status=&amp;q=&amp;limit=   (ISO-8601 instants, at most 31 days)
+ * GET /api/zabbix/proxies?server=&amp;q=&amp;mode=&amp;limit=           (servers the user administers)
+ * GET /api/zabbix/proxy-groups?server=                   (7.0+; servers the user administers)
+ * GET /api/zabbix/servers/{id}/proxies/{proxyId}         proxy and its hosts (server administrators)
  * GET /api/zabbix/servers/{id}/hostgroups/{groupId}
  * GET /api/zabbix/servers/{id}/hosts/{hostId}
  * GET /api/zabbix/servers/{id}/items?host=&amp;q=&amp;status=&amp;limit=&amp;offset=
@@ -75,6 +78,9 @@ public class ZabbixApi extends ApiServlet {
 						intParam(req, "severity"), str(req, "q"), longParam(req, "host"), boolParam(req, "ack"), page(req, 500))),
 						ZabbixApi::problem);
 				case "alerts" -> write(res, zabbix().alerts(user, serverIds(req), alertQuery(req)), ZabbixApi::alert);
+				case "proxies" -> write(res, zabbix().proxies(user, serverIds(req), str(req, "q"), intParam(req, "mode"),
+						page(req, 1000)), ZabbixApi::proxy);
+				case "proxy-groups" -> write(res, zabbix().proxyGroups(user, serverIds(req)), ZabbixApi::proxyGroup);
 				default -> throw new NotFoundException(req.getRequestURI());
 			}
 			return;
@@ -93,6 +99,15 @@ public class ZabbixApi extends ApiServlet {
 				var items = zabbix().items(user, serverId, new ItemReader.ItemQuery(longParam(req, "host"), str(req, "q"),
 						intParam(req, "status"), page(req, ItemReader.MAX_PAGE)));
 				ApiSupport.write(res, 200, ApiSupport.array(items, ZabbixApi::item));
+				return;
+			}
+			if (seg.length == 4 && seg[2].equals("proxies")) {
+				var d = zabbix().proxy(user, serverId, id(seg[3]));
+				JsonArrayBuilder hosts = Json.createArrayBuilder();
+				d.hosts().forEach(h -> hosts.add(Json.createObjectBuilder().add("hostId", h.hostId()).add("host", h.host())
+						.add("name", h.name()).add("status", h.status()).add("viaGroup", h.viaGroup())));
+				ApiSupport.write(res, 200, Json.createObjectBuilder().add("proxy", proxy(d.proxy())).add("hosts", hosts)
+						.add("hostLimit", org.tamacat.monitor.zabbix.reader.ProxyReader.MAX_HOSTS).build());
 				return;
 			}
 			if (seg.length == 3 && seg[2].equals("latest")) {
@@ -580,6 +595,34 @@ public class ZabbixApi extends ApiServlet {
 		nullable(b, "lastValue", i.lastValue());
 		nullable(b, "prevValue", i.prevValue());
 		return b;
+	}
+
+	private static JsonObjectBuilder proxy(org.tamacat.monitor.zabbix.reader.ProxyReader.ProxySummary p) {
+		JsonObjectBuilder b = Json.createObjectBuilder().add("proxyId", p.proxyId()).add("name", p.name()).add("mode", p.mode())
+				.add("address", nz(p.address())).add("description", nz(p.description())).add("state", p.state())
+				.add("hostCount", p.hostCount()).add("itemCount", p.itemCount());
+		nullable(b, "lastAccess", p.lastAccess() == null ? null : p.lastAccess().toString());
+		nullable(b, "version", p.version() == null ? null : versionText(p.version()));
+		if (p.compatibility() != null) {
+			b.add("compatibility", p.compatibility());
+		}
+		if (p.proxyGroupId() != null) {
+			b.add("proxyGroupId", p.proxyGroupId());
+		}
+		nullable(b, "proxyGroup", p.proxyGroup());
+		return b;
+	}
+
+	/** 70032 -> "7.0.32" (Zabbix stores major * 10000 + minor * 100 + patch). */
+	static String versionText(int v) {
+		return (v / 10000) + "." + (v / 100 % 100) + "." + (v % 100);
+	}
+
+	private static JsonObjectBuilder proxyGroup(org.tamacat.monitor.zabbix.reader.ProxyReader.ProxyGroupSummary g) {
+		return Json.createObjectBuilder().add("proxyGroupId", g.proxyGroupId()).add("name", g.name())
+				.add("description", nz(g.description())).add("failoverDelay", nz(g.failoverDelay()))
+				.add("minOnline", nz(g.minOnline())).add("state", g.state()).add("proxyCount", g.proxyCount())
+				.add("onlineCount", g.onlineCount());
 	}
 
 	private static JsonObjectBuilder itemRef(HistoryReader.ItemRef i) {

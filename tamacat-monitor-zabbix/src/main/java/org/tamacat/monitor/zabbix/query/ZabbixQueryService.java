@@ -38,6 +38,7 @@ import org.tamacat.monitor.zabbix.reader.HostReader;
 import org.tamacat.monitor.zabbix.reader.ItemReader;
 import org.tamacat.monitor.zabbix.reader.LatestDataReader;
 import org.tamacat.monitor.zabbix.reader.ProblemReader;
+import org.tamacat.monitor.zabbix.reader.ProxyReader;
 
 /**
  * Read access to the Zabbix servers on behalf of a user (P2).
@@ -145,6 +146,41 @@ public final class ZabbixQueryService {
 		AlertReader.validate(q); // before fan-out, so a bad period is a 400 and not a per-server error
 		AlertReader reader = new AlertReader();
 		return fanOut(user, serverIds, c -> reader.search(c.db(), c.scope(), q));
+	}
+
+	/** Proxies are global in Zabbix: only servers the user administers are searched (others are left out). */
+	public List<ServerResult<ProxyReader.ProxySummary>> proxies(User user, Collection<Long> serverIds, String text, Integer mode,
+			Page page) {
+		Instant now = Instant.now();
+		return fanOut(user, adminServers(user, serverIds), c -> new ProxyReader(c.schema()).search(c.db(), text, mode, page, now));
+	}
+
+	public List<ServerResult<ProxyReader.ProxyGroupSummary>> proxyGroups(User user, Collection<Long> serverIds) {
+		return fanOut(user, adminServers(user, serverIds), c -> new ProxyReader(c.schema()).groups(c.db()));
+	}
+
+	/** A proxy and the hosts it monitors. */
+	public record ProxyDetail(ProxyReader.ProxySummary proxy, List<ProxyReader.ProxyHost> hosts) {
+	}
+
+	public ProxyDetail proxy(User user, long serverId, long proxyId) {
+		requireServerAdmin(user, serverId);
+		return onServer(user, serverId, c -> {
+			ProxyReader r = new ProxyReader(c.schema());
+			return r.get(c.db(), proxyId, Instant.now()).map(p -> new ProxyDetail(p, r.hosts(c.db(), proxyId)));
+		}).orElseThrow(() -> new NotFoundException("proxy " + proxyId));
+	}
+
+	/**
+	 * The requested servers (all when empty) the user administers; a set with an impossible id when there is none,
+	 * so that fanOut does not read every server.
+	 */
+	private List<Long> adminServers(User user, Collection<Long> serverIds) {
+		Assignments a = assignments(user);
+		List<Long> ids = accessibleServers(user).stream().map(ZabbixServer::serverId)
+				.filter(id -> serverIds == null || serverIds.isEmpty() || serverIds.contains(id))
+				.filter(id -> AccessResolver.isServerAdmin(user, a, id)).toList();
+		return ids.isEmpty() ? List.of(-1L) : ids;
 	}
 
 	/** Actions are global in Zabbix: server administrators only (D-09). */

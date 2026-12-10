@@ -66,6 +66,10 @@ function navigationItems(): SideNavigationProps.Item[] {
         { type: 'link', text: t('nav.hostgroups'), href: url('/hostgroups') },
         { type: 'link', text: t('nav.items'), href: url('/items') },
         { type: 'link', text: t('nav.alerts'), href: url('/alerts') },
+        // proxies are global objects: server administrators only (the API filters the servers)
+        ...(hasRole('SYSTEM_ADMIN') || hasRole('SERVER_ADMIN')
+          ? [{ type: 'link' as const, text: t('nav.proxies'), href: url('/proxies') }]
+          : []),
       ],
     },
   ];
