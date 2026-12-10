@@ -28,6 +28,7 @@ import org.tamacat.monitor.zabbix.reader.AlertReader;
 import org.tamacat.monitor.zabbix.reader.HistoryReader;
 import org.tamacat.monitor.zabbix.reader.HostReader;
 import org.tamacat.monitor.zabbix.reader.ItemReader;
+import org.tamacat.monitor.zabbix.reader.ProxyReader;
 import org.tamacat.monitor.zabbix.reader.LatestDataReader;
 import org.tamacat.monitor.zabbix.reader.ProblemReader;
 
@@ -53,7 +54,8 @@ class RealSchemaTest {
 	}
 
 	private static final long G_PARENT = 990001, G_CHILD = 990002, G_OTHER = 990003, HOST = 990011, IFACE = 990021,
-			HG1 = 990031, HG2 = 990032, ALERT = 990041, EVENT = 990051;
+			HG1 = 990031, HG2 = 990032, ALERT = 990041, EVENT = 990051, PROXY_A = 990061, PROXY_P = 990062, IFACE_P = 990022,
+			PGROUP = 990071;
 
 	@ParameterizedTest
 	@MethodSource("servers")
@@ -161,6 +163,42 @@ class RealSchemaTest {
 		org.junit.jupiter.api.Assertions.assertThrows(org.tamacat.monitor.common.NotFoundException.class,
 				() -> hr.items(db, AccessScope.of(Set.of(G_CHILD)), List.of(item.itemId())), "out of scope");
 
+		// proxies: mode, address, state, load; the host list; proxy groups (7.0+)
+		ProxyReader pr = new ProxyReader(schema);
+		var proxies = pr.search(db, "tmon-it-proxy", null, page, Instant.now());
+		assertEquals(List.of("tmon-it-proxy-a", "tmon-it-proxy-p"), proxies.stream().map(ProxyReader.ProxySummary::name).toList());
+		var pa = proxies.get(0);
+		var pp = proxies.get(1);
+		assertEquals(0, pa.mode());
+		assertEquals("192.0.2.0/24", pa.address());
+		assertEquals(2, pa.state(), "online");
+		assertEquals(1, pa.hostCount());
+		assertEquals(0, pa.itemCount(), "the fixture host has no items");
+		assertEquals(1, pp.mode());
+		assertEquals("192.0.2.20:10051", pp.address());
+		assertEquals(1, pp.state(), "offline");
+		assertEquals(0, pp.hostCount());
+		assertEquals(List.of("tmon-it-proxy-p"), pr.search(db, "tmon-it-proxy", 1, page, Instant.now()).stream()
+				.map(ProxyReader.ProxySummary::name).toList());
+		assertEquals(List.of("tmon-it-host"), pr.hosts(db, PROXY_A).stream().map(ProxyReader.ProxyHost::host).toList());
+		assertEquals("tmon-it-proxy-a", pr.get(db, PROXY_A, Instant.now()).orElseThrow().name());
+		assertTrue(pr.get(db, HOST, Instant.now()).isEmpty(), "a host is not a proxy");
+		if (schema.version() == ZabbixVersion.V6_0) {
+			assertEquals(null, pa.version());
+			assertTrue(pr.groups(db).isEmpty());
+		} else {
+			assertEquals(70032, pa.version());
+			assertEquals(2, pp.compatibility(), "outdated");
+			assertEquals("tmon-it-pgroup", pp.proxyGroup());
+			var g = pr.groups(db).stream().filter(x -> x.proxyGroupId() == PGROUP).findFirst().orElseThrow();
+			assertEquals(4, g.state());
+			assertEquals(1, g.proxyCount());
+			assertEquals(0, g.onlineCount());
+		}
+		// a proxy's hosts appear in the host list with the proxy name
+		assertEquals("tmon-it-proxy-a", hosts.search(db, AccessScope.ALL, new HostReader.HostQuery("tmon-it-host", null, null,
+				page)).get(0).proxy());
+
 		// problems
 		new ProblemReader().search(db, AccessScope.ALL, new ProblemReader.ProblemQuery(null, null, null, null, page));
 		new ProblemReader().search(db, AccessScope.of(Set.of(G_CHILD)), new ProblemReader.ProblemQuery(2, "agent", zabbixServerId, false, page));
@@ -219,6 +257,31 @@ class RealSchemaTest {
 		db.update(PreparedSql.of("insert into alerts (alertid, actionid, eventid, clock, sendto, subject, message, status, "
 				+ "retries, error, esc_step, alerttype, parameters) values (?, 3, ?, ?, 'ops@example.com', 'it', 'it', 1, 0, '', 1, 0, '{}')",
 				ALERT, EVENT, now));
+		// proxies: an active one (seen now) monitoring the fixture host, a passive one (seen an hour ago)
+		if (v == ZabbixVersion.V6_0) {
+			db.update(PreparedSql.of("insert into hosts (hostid, host, name, status, flags, description, uuid, lastaccess, "
+					+ "proxy_address) values (?, 'tmon-it-proxy-a', '', 5, 0, '', '', ?, '192.0.2.0/24')", PROXY_A, now));
+			db.update(PreparedSql.of("insert into hosts (hostid, host, name, status, flags, description, uuid, lastaccess) "
+					+ "values (?, 'tmon-it-proxy-p', '', 6, 0, '', '', ?)", PROXY_P, now - 3600));
+			db.update(PreparedSql.of("insert into interface (interfaceid, hostid, main, type, useip, ip, dns, port) "
+					+ "values (?, ?, 1, 0, 1, '192.0.2.20', '', '10051')", IFACE_P, PROXY_P));
+			db.update(PreparedSql.of("update hosts set proxy_hostid = ? where hostid = ?", PROXY_A, HOST));
+		} else {
+			String apm = v == ZabbixVersion.V8_0 ? ", apm" : "";
+			String apmVal = v == ZabbixVersion.V8_0 ? ", ''" : "";
+			db.update(PreparedSql.of("insert into proxy_group (proxy_groupid, name, description, failover_delay, min_online) "
+					+ "values (?, 'tmon-it-pgroup', '', '1m', '1')", PGROUP));
+			db.update(PreparedSql.of("insert into proxy_group_rtdata (proxy_groupid, state) values (?, 4)", PGROUP));
+			db.update(PreparedSql.of("insert into proxy (proxyid, name, operating_mode, description, allowed_addresses" + apm
+					+ ") values (?, 'tmon-it-proxy-a', 0, '', '192.0.2.0/24'" + apmVal + ")", PROXY_A));
+			db.update(PreparedSql.of("insert into proxy (proxyid, name, operating_mode, description, address, port, proxy_groupid"
+					+ apm + ") values (?, 'tmon-it-proxy-p', 1, '', '192.0.2.20', '10051', ?" + apmVal + ")", PROXY_P, PGROUP));
+			db.update(PreparedSql.of("insert into proxy_rtdata (proxyid, lastaccess, version, compatibility, state) "
+					+ "values (?, ?, 70032, 1, 2)", PROXY_A, now));
+			db.update(PreparedSql.of("insert into proxy_rtdata (proxyid, lastaccess, version, compatibility, state) "
+					+ "values (?, ?, 60049, 2, 1)", PROXY_P, now - 3600));
+			db.update(PreparedSql.of("update hosts set monitored_by = 1, proxyid = ? where hostid = ?", PROXY_A, HOST));
+		}
 		// keep HG2 id reserved for future fixtures
 		assertTrue(HG2 > HG1);
 	}
@@ -229,6 +292,17 @@ class RealSchemaTest {
 		db.update(PreparedSql.of("delete from interface where interfaceid = ?", IFACE));
 		db.update(PreparedSql.of("delete from hosts_groups where hostgroupid in (?, ?)", HG1, HG2));
 		db.update(PreparedSql.of("delete from hosts where hostid = ?", HOST));
+		db.update(PreparedSql.of("delete from interface where interfaceid = ?", IFACE_P));
+		boolean proxyTable = db.queryOne(PreparedSql.of("select count(*) from information_schema.tables "
+				+ "where table_schema = database() and table_name = 'proxy'"), r -> r.getLong(1) > 0).orElse(false);
+		if (proxyTable) {
+			db.update(PreparedSql.of("delete from proxy_rtdata where proxyid in (?, ?)", PROXY_A, PROXY_P));
+			db.update(PreparedSql.of("delete from proxy where proxyid in (?, ?)", PROXY_A, PROXY_P));
+			db.update(PreparedSql.of("delete from proxy_group_rtdata where proxy_groupid = ?", PGROUP));
+			db.update(PreparedSql.of("delete from proxy_group where proxy_groupid = ?", PGROUP));
+		} else {
+			db.update(PreparedSql.of("delete from hosts where hostid in (?, ?)", PROXY_A, PROXY_P));
+		}
 		db.update(PreparedSql.of("delete from hstgrp where groupid in (?, ?, ?)", G_PARENT, G_CHILD, G_OTHER));
 	}
 }
