@@ -24,6 +24,20 @@ public sealed interface ZabbixSchema permits ZabbixSchema.Schema60, ZabbixSchema
 	/** Column with the proxy name (alias {@code px}). */
 	String proxyName();
 
+	/**
+	 * 7.0+: a host is monitored by a proxy ({@code monitored_by} 1, {@code hosts.proxyid}) or by a proxy
+	 * group (2, {@code hosts.proxy_groupid}; the proxy the server assigned is in {@code host_proxy},
+	 * one row per host).
+	 */
+	String PROXY_JOIN_70 = "left join proxy px on px.proxyid = h.proxyid"
+			+ " left join proxy_group pxgrp on pxgrp.proxy_groupid = h.proxy_groupid"
+			+ " left join host_proxy pxhp on pxhp.hostid = h.hostid"
+			+ " left join proxy pxa on pxa.proxyid = pxhp.proxyid";
+
+	/** 7.0+: the proxy, or for a proxy group "group (assigned proxy)", or the group alone before assignment. */
+	String PROXY_NAME_70 = "case when h.monitored_by = 2 then case when pxa.name is null then pxgrp.name"
+			+ " else concat(pxgrp.name, ' (', pxa.name, ')') end else px.name end";
+
 	/** History table of an item value type, or null when the type has no readable history. */
 	default String historyTable(int valueType) {
 		return switch (valueType) {
@@ -129,12 +143,12 @@ public sealed interface ZabbixSchema permits ZabbixSchema.Schema60, ZabbixSchema
 
 		@Override
 		public String proxyJoin() {
-			return "left join proxy px on px.proxyid = h.proxyid";
+			return PROXY_JOIN_70;
 		}
 
 		@Override
 		public String proxyName() {
-			return "px.name";
+			return PROXY_NAME_70;
 		}
 	}
 
@@ -163,12 +177,12 @@ public sealed interface ZabbixSchema permits ZabbixSchema.Schema60, ZabbixSchema
 
 		@Override
 		public String proxyJoin() {
-			return "left join proxy px on px.proxyid = h.proxyid";
+			return PROXY_JOIN_70;
 		}
 
 		@Override
 		public String proxyName() {
-			return "px.name";
+			return PROXY_NAME_70;
 		}
 
 		@Override

@@ -55,7 +55,7 @@ class RealSchemaTest {
 
 	private static final long G_PARENT = 990001, G_CHILD = 990002, G_OTHER = 990003, HOST = 990011, IFACE = 990021,
 			HG1 = 990031, HG2 = 990032, ALERT = 990041, EVENT = 990051, PROXY_A = 990061, PROXY_P = 990062, IFACE_P = 990022,
-			PGROUP = 990071;
+			PGROUP = 990071, HOST_PROXY = 990081;
 
 	@ParameterizedTest
 	@MethodSource("servers")
@@ -196,8 +196,21 @@ class RealSchemaTest {
 			assertEquals(0, g.onlineCount());
 		}
 		// a proxy's hosts appear in the host list with the proxy name
-		assertEquals("tmon-it-proxy-a", hosts.search(db, AccessScope.ALL, new HostReader.HostQuery("tmon-it-host", null, null,
-				page)).get(0).proxy());
+		var hostQuery = new HostReader.HostQuery("tmon-it-host", null, null, page);
+		assertEquals("tmon-it-proxy-a", hosts.search(db, AccessScope.ALL, hostQuery).get(0).proxy());
+		if (schema.version() != ZabbixVersion.V6_0) {
+			// 7.0+: monitored by a proxy group, before and after the server assigned a proxy (host_proxy)
+			try {
+				db.update(PreparedSql.of("update hosts set monitored_by = 2, proxyid = null, proxy_groupid = ? where hostid = ?", PGROUP, HOST));
+				assertEquals("tmon-it-pgroup", hosts.search(db, AccessScope.ALL, hostQuery).get(0).proxy());
+				db.update(PreparedSql.of("insert into host_proxy (hostproxyid, hostid, host, proxyid) values (?, ?, 'tmon-it-host', ?)",
+						HOST_PROXY, HOST, PROXY_P));
+				assertEquals("tmon-it-pgroup (tmon-it-proxy-p)", hosts.search(db, AccessScope.ALL, hostQuery).get(0).proxy());
+			} finally {
+				db.update(PreparedSql.of("delete from host_proxy where hostproxyid = ?", HOST_PROXY));
+				db.update(PreparedSql.of("update hosts set monitored_by = 1, proxyid = ?, proxy_groupid = null where hostid = ?", PROXY_A, HOST));
+			}
+		}
 
 		// problems
 		new ProblemReader().search(db, AccessScope.ALL, new ProblemReader.ProblemQuery(null, null, null, null, page));
@@ -296,6 +309,7 @@ class RealSchemaTest {
 		boolean proxyTable = db.queryOne(PreparedSql.of("select count(*) from information_schema.tables "
 				+ "where table_schema = database() and table_name = 'proxy'"), r -> r.getLong(1) > 0).orElse(false);
 		if (proxyTable) {
+			db.update(PreparedSql.of("delete from host_proxy where hostproxyid = ?", HOST_PROXY));
 			db.update(PreparedSql.of("delete from proxy_rtdata where proxyid in (?, ?)", PROXY_A, PROXY_P));
 			db.update(PreparedSql.of("delete from proxy where proxyid in (?, ?)", PROXY_A, PROXY_P));
 			db.update(PreparedSql.of("delete from proxy_group_rtdata where proxy_groupid = ?", PGROUP));
