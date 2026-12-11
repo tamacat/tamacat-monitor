@@ -23,6 +23,7 @@
 | D-15 | Zabbix DB の JDBC URL | 許可リストで検証（認証情報・危険なドライバオプションは不可） |
 | D-16 | サブグループ | スコープ単位のフラグ。Zabbix 上の現在の名前で `親/` に前方一致するグループを含める |
 | D-17 | 参照の権限強制 | Reader は `AccessScope` を必須引数とし、SQL の `exists (... groupid in (...))` で強制する |
+| D-18 | テナントの範囲 | `tenant_scopes` は接続先の種類（`source_type`）・接続先 ID・範囲の種類（`scope_type`）・対象 ID の汎用形。接続先は `SourceConnector` で抽象化し、ユーザーとテナントの権限は `Grants` に一般化して同じ `AccessResolver` で SQL に反映する（DESIGN.md 6.4） |
 
 ## 未決事項
 
@@ -122,3 +123,10 @@
 - [x] T-1005 ホスト一覧・詳細のプロキシ欄（7.0 以降）：プロキシグループで監視されるホストは「グループ名（割り当てられたプロキシ）」、割り当て前はグループ名だけを表示（`host_proxy`）。`RealSchemaTest` で割り当ての前後を確認
 
 確認：`RealSchemaTest` に最新データ・ヒストリ・グラフを追加して 6.0 / 7.0 / 8.0 で実行。`HistoryReaderTest`（データソースの選択と期間）。ブラウザーで Zabbix 7.0 の最新データ・2 系列のグラフ・数値とテキストを混ぜたヒストリを確認。ログアイテムは実データでは未確認
+
+### P11 テナント（ROADMAP.md 4.2）
+- [x] T-1101 テナントのデータモデル：`tenants`（コード・名前・説明・状態・連絡先）と `tenant_scopes`（接続先の種類・接続先 ID・範囲の種類・対象 ID・名前・サブグループ）。V006。Zabbix サーバーの削除でそのサーバーの範囲も削除
+- [x] T-1102 接続先の抽象化：`SourceConnector` / `SourceConnectors`（コア）、`ZabbixConnector`（`ZABBIX_HOSTGROUP`、割り当て時にホストグループの存在を確認して現在の名前を保存）
+- [x] T-1103 権限の一般化：`AccessResolver.Assignments` を `Grants` に置き換え、ユーザー（`Grants.ofUser`）とテナント（`Grants.ofTenant`）を同じ経路で `AccessScope` に変換。`ZabbixQueryService` に `Grants` を受け取る `fanOut` / `onServer` / `hosts` / `problems` / `hostGroups`
+- [x] T-1104 管理コンソールのテナント画面（`/tenants`、システム管理者のみ）：一覧・作成・編集・削除、範囲の割り当て（サーバー → ホストグループ、サブグループ）、そのテナントに見えるホスト・障害のタブ。API `/api/tenants`。監査ログ
+- [x] T-1105 テナント分離テスト：`TenantIsolationTest`（H2 上の Zabbix 6.0 の部分スキーマ、CI で実行）で、他テナントのホスト・ホストグループ・障害が一覧にも ID 指定にも出ないこと、サブグループ、別サーバーの同じ ID、他コネクターの範囲、ユーザーと同じ結果になることを確認。`RealSchemaTest` にもテナントの範囲を追加（6.0 / 7.0 / 8.0）。`TenantServiceTest`（入力検証・重複・範囲の確認・接続先の削除）

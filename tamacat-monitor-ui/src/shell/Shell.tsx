@@ -89,6 +89,7 @@ function navigationItems(): SideNavigationProps.Item[] {
         items: [
           { type: 'link', text: t('nav.servers'), href: url('/servers') },
           { type: 'link', text: t('nav.users'), href: url('/users') },
+          { type: 'link', text: t('nav.tenants'), href: url('/tenants') },
         ],
       },
     );

@@ -102,6 +102,22 @@ public class ZabbixServerServiceTest {
 	}
 
 	@Test
+	void deletingAServerRemovesTheTenantRangesOnIt() {
+		ZabbixServer s = service.create(input("z1", "read-secret"), admin);
+		ZabbixServer other = service.create(input("z2", "other"), admin);
+		central.update(PreparedSql.of("insert into tenants (code, name, status, created_at, updated_at) "
+				+ "values ('acme', 'ACME', 'ACTIVE', current_timestamp, current_timestamp)"));
+		long tenantId = central.queryOne(PreparedSql.of("select tenant_id from tenants"), r -> r.getLong(1)).orElseThrow();
+		new org.tamacat.monitor.tenant.TenantRepository().setScopes(central, tenantId, java.util.List.of(
+				org.tamacat.monitor.tenant.TenantScope.zabbixHostGroup(s.serverId(), 10, "g", false),
+				org.tamacat.monitor.tenant.TenantScope.zabbixHostGroup(other.serverId(), 10, "g", false)),
+				java.time.Instant.now());
+		service.delete(s.serverId(), admin);
+		assertEquals(java.util.List.of(other.serverId()), new org.tamacat.monitor.tenant.TenantRepository()
+				.findScopes(central, tenantId).stream().map(org.tamacat.monitor.tenant.TenantScope::sourceId).toList());
+	}
+
+	@Test
 	void urlPolicyRejectsCredentialsAndRiskyOptions() {
 		JdbcUrlPolicy.validate("jdbc:mysql://zabbix-db:3306/zabbix", "dbUrl");
 		JdbcUrlPolicy.validate("jdbc:mysql://db.example.com/zabbix?sslMode=VERIFY_IDENTITY&connectTimeout=5000", "dbUrl");

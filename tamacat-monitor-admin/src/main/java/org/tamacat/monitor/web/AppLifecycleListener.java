@@ -2,6 +2,7 @@ package org.tamacat.monitor.web;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
@@ -34,6 +35,9 @@ import org.tamacat.monitor.zabbix.write.ItemWriteService;
 import org.tamacat.monitor.zabbix.write.ActionWriteService;
 import org.tamacat.monitor.zabbix.write.TemplateLinkService;
 import org.tamacat.monitor.zabbix.write.ZabbixWriteService;
+import org.tamacat.monitor.source.SourceConnectors;
+import org.tamacat.monitor.tenant.TenantService;
+import org.tamacat.monitor.zabbix.ZabbixConnector;
 
 /**
  * Starts and stops the application: configuration, central DB pool, schema migration,
@@ -107,6 +111,9 @@ public class AppLifecycleListener implements ServletContextListener {
 			ActionWriteService actionWrites = new ActionWriteService(zabbix, writes);
 			TemplateLinkService templateLinks = new TemplateLinkService(zabbix, writes);
 
+			TenantService tenants = new TenantService(central.database(), audit, clock,
+					new SourceConnectors(List.of(new ZabbixConnector(servers))));
+
 			bootstrapAdmin(config, users);
 			String version = config.get("app.version", AppLifecycleListener.class.getPackage().getImplementationVersion() != null
 					? AppLifecycleListener.class.getPackage().getImplementationVersion() : String.valueOf(System.currentTimeMillis()));
@@ -127,7 +134,7 @@ public class AppLifecycleListener implements ServletContextListener {
 			}, Duration.ofMinutes(config.getInt("session.timeout-minutes", 30)),
 					Duration.ofHours(config.getInt("session.absolute-timeout-hours", 12)),
 					config.getBoolean("session.cookie-secure", true));
-			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, sessions, clientAddress, clock,
+			sc.setAttribute(APP_CONTEXT, new AppContext(config, central, zabbixDatabases, users, servers, zabbix, dashboard, hostGroupWrites, hostWrites, itemWrites, actionWrites, templateLinks, mfa, passkeys, sessions, clientAddress, tenants, clock,
 					version));
 		} catch (RuntimeException e) {
 			if (zabbixDatabases != null) {

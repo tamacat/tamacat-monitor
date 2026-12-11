@@ -12,6 +12,7 @@ import org.tamacat.monitor.user.UserService;
 import org.tamacat.monitor.zabbix.ZabbixDatabases;
 import org.tamacat.monitor.zabbix.ZabbixServerService;
 import org.tamacat.monitor.zabbix.query.DashboardService;
+import org.tamacat.monitor.tenant.TenantService;
 import org.tamacat.monitor.zabbix.query.ZabbixQueryService;
 import org.tamacat.monitor.zabbix.write.HostGroupWriteService;
 import org.tamacat.monitor.zabbix.write.HostWriteService;
@@ -40,11 +41,12 @@ public final class AppContext implements AutoCloseable {
 	private final PasskeyService passkeys;
 	private final org.tamacat.monitor.web.session.SessionTokens sessions;
 	private final ClientAddress clientAddress;
+	private final TenantService tenants;
 	private final Clock clock;
 	private final String version;
 
 	AppContext(AppConfig config, PooledDatabase central, ZabbixDatabases zabbixDatabases, UserService users,
-			ZabbixServerService servers, ZabbixQueryService zabbix, DashboardService dashboard, HostGroupWriteService hostGroupWrites, HostWriteService hostWrites, ItemWriteService itemWrites, ActionWriteService actionWrites, TemplateLinkService templateLinks, MfaService mfa, PasskeyService passkeys, org.tamacat.monitor.web.session.SessionTokens sessions, ClientAddress clientAddress, Clock clock,
+			ZabbixServerService servers, ZabbixQueryService zabbix, DashboardService dashboard, HostGroupWriteService hostGroupWrites, HostWriteService hostWrites, ItemWriteService itemWrites, ActionWriteService actionWrites, TemplateLinkService templateLinks, MfaService mfa, PasskeyService passkeys, org.tamacat.monitor.web.session.SessionTokens sessions, ClientAddress clientAddress, TenantService tenants, Clock clock,
 			String version) {
 		this.config = config;
 		this.central = central;
@@ -62,6 +64,7 @@ public final class AppContext implements AutoCloseable {
 		this.passkeys = passkeys;
 		this.sessions = sessions;
 		this.clientAddress = clientAddress;
+		this.tenants = tenants;
 		this.clock = clock;
 		this.version = version;
 	}
@@ -144,6 +147,10 @@ public final class AppContext implements AutoCloseable {
 
 	public ClientAddress clientAddress() {
 		return clientAddress;
+	}
+
+	public TenantService tenants() {
+		return tenants;
 	}
 
 	public Clock clock() {

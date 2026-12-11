@@ -4,3 +4,4 @@ V002__user_password_change.sql
 V003__user_mfa.sql
 V004__user_passkeys.sql
 V005__user_session_key.sql
+V006__tenants.sql
