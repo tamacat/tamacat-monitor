@@ -14,7 +14,8 @@ import { api, errorText } from '../lib/api';
 import { formatDateTime, t } from '../lib/boot';
 import { mount } from '../lib/mount';
 import { formatChange, formatValue, historyHref, isNumeric, MAX_ITEMS } from '../lib/values';
-import { hostHref, itemHref, query, type MultiResult } from '../lib/zabbix';
+import { RemoteSelect } from '../components/RemoteSelect';
+import { hostHref, itemHref, query, resolveHostGroups, searchHostGroups } from '../lib/zabbix';
 import { Shell, useFlash } from '../shell/Shell';
 
 interface Latest {
@@ -35,10 +36,6 @@ interface Latest {
   prevValue: string | null;
 }
 
-interface HostGroup {
-  groupId: number;
-  name: string;
-}
 
 /** Rows per request (the API maximum) and the most rows fetched for one list. */
 const PAGE = 200;
@@ -53,7 +50,6 @@ function LatestPage() {
   const params = new URLSearchParams(window.location.search);
   const { servers, loading: serversLoading } = useServers();
   const [server, setServer] = useState<number | null>(params.get('server') ? Number(params.get('server')) : null);
-  const [groups, setGroups] = useState<HostGroup[]>([]);
   const [group, setGroup] = useState<number | null>(params.get('group') ? Number(params.get('group')) : null);
   const hostId = params.get('host') ? Number(params.get('host')) : null;
   const [text, setText] = useState('');
@@ -68,20 +64,16 @@ function LatestPage() {
   const [flash, push] = useFlash();
   const serverName = servers.find((s) => s.serverId === server)?.name ?? '';
 
-  useEffect(() => {
-    if (server === null && servers.length > 0) setServer(servers[0].serverId);
-  }, [servers]);
-
-  useEffect(() => {
-    if (server === null) return;
-    api.get<MultiResult<HostGroup>>('/api/zabbix/hostgroups' + query({ limit: 500 }, [server]))
-      .then((r) => setGroups(r.results.flatMap((s) => s.items)))
-      .catch(() => setGroups([]));
-  }, [server]);
+  // a large Zabbix has millions of items: nothing is read until the user searches, unless the page was
+  // opened for one host or group (links from other pages)
+  const [searched, setSearched] = useState(false);
+  const narrowed = hostId !== null || params.get('group') !== null;
 
   /** Pages of the API until a short page or MAX_ROWS rows. */
   const search = async (quiet = false) => {
     if (server === null) return;
+    // auto refresh only repeats a search the user made (or the narrowed one the page opened with)
+    if (quiet && !narrowed && !searched) return;
     if (!quiet) setLoading(true);
     try {
       const list: Latest[] = [];
@@ -102,9 +94,10 @@ function LatestPage() {
     }
   };
 
+  // no server is chosen for the user (like "All servers" on the multi-server lists, nothing is preselected)
   useEffect(() => {
-    void search();
-  }, [server]);
+    if (narrowed && server !== null) void search();
+  }, []);
 
   // auto refresh with the current conditions
   const searchRef = useRef(search);
@@ -121,7 +114,6 @@ function LatestPage() {
   const selectedIds = selected.map((s) => s.itemId);
   const tooMany = selected.length > MAX_ITEMS;
   const graphable = selected.length > 0 && !tooMany && selected.every((s) => isNumeric(s.valueType));
-  const groupOptions = [{ value: '', label: t('latest.allGroups') }, ...groups.map((g) => ({ value: String(g.groupId), label: g.name }))];
   const refreshOptions = REFRESH.map((s) => ({ value: String(s), label: t(`latest.refresh.${s}`) }));
 
   return (
@@ -165,15 +157,18 @@ function LatestPage() {
           }
           toolbar={
             <SpaceBetween size="xs">
-              <FetchToolbar servers={servers} serversLoading={serversLoading} text={text} onText={setText} placeholder={t('latest.searchPlaceholder')} loading={loading} onFetch={() => void search()}>
-                <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); setGroup(null); setSelected([]); window.history.replaceState(null, '', `?server=${id}`); }} />
+              <FetchToolbar servers={servers} serversLoading={serversLoading} text={text} onText={setText} placeholder={t('latest.searchPlaceholder')} loading={loading} onFetch={() => { setSearched(true); void search(); }}>
+                <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); setGroup(null); setSelected([]); setRows([]); setSearched(false); window.history.replaceState(null, '', `?server=${id}`); }} />
                 {!hostId && (
-                  <Select
-                    options={groupOptions}
-                    selectedOption={groupOptions.find((o) => o.value === String(group ?? '')) ?? groupOptions[0]}
-                    onChange={(e) => setGroup(e.detail.selectedOption.value ? Number(e.detail.selectedOption.value) : null)}
-                    filteringType="auto"
-                    ariaLabel={t('field.hostGroup')}
+                  // host groups can be many: searched on the server
+                  <RemoteSelect
+                    value={group === null ? '' : String(group)}
+                    deps={[server]}
+                    disabled={server === null}
+                    fixed={[{ value: '', label: t('latest.allGroups') }]}
+                    search={searchHostGroups(server ?? 0)}
+                    resolve={server === null ? undefined : resolveHostGroups(server)}
+                    onChange={(x) => setGroup(x.value ? Number(x.value) : null)}
                   />
                 )}
                 <Input type="search" value={tag} placeholder={t('latest.tagPlaceholder')} ariaLabel={t('latest.tagPlaceholder')} onChange={(e) => setTag(e.detail.value)} />
@@ -189,7 +184,7 @@ function LatestPage() {
               </SpaceBetween>
             </SpaceBetween>
           }
-          empty={<Box textAlign="center" color="text-body-secondary">{server === null ? t('filter.chooseServer') : t('latest.empty')}</Box>}
+          empty={<Box textAlign="center" color="text-body-secondary">{server === null ? t('filter.chooseServer') : !narrowed && !searched ? t('list.searchFirst') : t('latest.empty')}</Box>}
           defaultSort={{ column: 'host' }}
           columns={[
             { id: 'host', header: t('field.host'), cell: (i) => (server !== null ? <Link href={hostHref(server, i.hostId)}>{i.hostName}</Link> : i.hostName), filterValue: (i) => i.hostName, enumerated: true },

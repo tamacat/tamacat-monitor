@@ -126,11 +126,10 @@ final class ActionJson {
 	}
 
 	static JsonObjectBuilder choices(ActionReader.Choices c) {
-		return Json.createObjectBuilder().add("userGroups", list(c.userGroups())).add("users", list(c.users()))
-				.add("mediaTypes", list(c.mediaTypes()));
+		return Json.createObjectBuilder().add("mediaTypes", list(c.mediaTypes()));
 	}
 
-	private static JsonArrayBuilder list(List<ActionReader.Choice> l) {
+	static JsonArrayBuilder list(List<ActionReader.Choice> l) {
 		JsonArrayBuilder a = Json.createArrayBuilder();
 		l.forEach(c -> a.add(Json.createObjectBuilder().add("id", c.id()).add("name", c.name())));
 		return a;

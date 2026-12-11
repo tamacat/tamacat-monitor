@@ -1,5 +1,7 @@
 package org.tamacat.monitor.zabbix.write;
 
+import java.util.List;
+
 import org.tamacat.monitor.common.ForbiddenException;
 import org.tamacat.monitor.common.NotFoundException;
 import org.tamacat.monitor.user.Actor;
@@ -35,6 +37,13 @@ public final class ActionWriteService {
 	public ActionReader.Choices choices(User user, long serverId) {
 		authorize(user, serverId);
 		return query.onServer(user, serverId, c -> new ActionReader().choices(c.db()));
+	}
+
+	/** Users or user groups for the recipients of an action (server administrators only, like the form). */
+	public List<ActionReader.Choice> recipients(User user, long serverId, ActionReader.RecipientKind kind, String text,
+			java.util.Collection<Long> ids, org.tamacat.dao.Page page) {
+		authorize(user, serverId);
+		return query.onServer(user, serverId, c -> new ActionReader().recipients(c.db(), kind, text, ids, page));
 	}
 
 	public WriteResult<Long> create(User user, Actor actor, long serverId, ActionInput in, boolean preview) {

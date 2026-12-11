@@ -157,6 +157,17 @@ public class ZabbixApi extends ApiServlet {
 				ApiSupport.write(res, 200, arr.build());
 				return;
 			}
+			if (seg.length == 4 && seg[2].equals("action-choices")) {
+				// users / user groups: searched by name (q) or looked up by id (repeated "id"), never read in full
+				ActionReader.RecipientKind kind = switch (seg[3]) {
+					case "users" -> ActionReader.RecipientKind.USERS;
+					case "user-groups" -> ActionReader.RecipientKind.USER_GROUPS;
+					default -> throw new NotFoundException(req.getRequestURI());
+				};
+				ApiSupport.write(res, 200, ActionJson.list(app().actionWrites().recipients(user, serverId, kind,
+						str(req, "q"), idList(req), page(req, 100))).build());
+				return;
+			}
 			if (seg.length == 3 && seg[2].equals("action-choices")) {
 				ApiSupport.write(res, 200, ActionJson.choices(app().actionWrites().choices(user, serverId)).build());
 				return;
@@ -218,7 +229,8 @@ public class ZabbixApi extends ApiServlet {
 	}
 
 	// ---- writes (P4): trigger actions (server administrators) ----
-	// GET  /api/zabbix/servers/{id}/action-choices             user groups, users, media types
+	// GET  /api/zabbix/servers/{id}/action-choices             media types
+	// GET  /api/zabbix/servers/{id}/action-choices/users       ?q=&limit= or ?id=&id=  (user-groups likewise)
 	// GET  /api/zabbix/servers/{id}/actions/{actionId}/edit    {input, reason}
 	// POST /api/zabbix/servers/{id}/actions                    {...definition (ActionJson), preview}
 	// PUT  /api/zabbix/servers/{id}/actions/{actionId}         {expectedName, ...definition, preview}
@@ -503,6 +515,26 @@ public class ZabbixApi extends ApiServlet {
 		} catch (NumberFormatException e) {
 			throw new BadRequestException(name);
 		}
+	}
+
+	/** Repeated "id" parameters (at most 100). */
+	private static List<Long> idList(HttpServletRequest req) {
+		String[] v = req.getParameterValues("id");
+		if (v == null) {
+			return List.of();
+		}
+		if (v.length > 100) {
+			throw new BadRequestException("too many ids");
+		}
+		List<Long> ids = new java.util.ArrayList<>(v.length);
+		for (String x : v) {
+			try {
+				ids.add(Long.parseLong(x));
+			} catch (NumberFormatException e) {
+				throw new BadRequestException("id");
+			}
+		}
+		return ids;
 	}
 
 	static Page page(HttpServletRequest req, int maxLimit) {

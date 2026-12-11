@@ -17,7 +17,7 @@ import { emptyHost, HostForm, hostBody, type HostFormValue } from '../components
 import { FetchToolbar, ServerErrors, ServerSelect, useServers } from '../components/ServerFilter';
 import { TemplateLinkDialog } from '../components/TemplateLinkDialog';
 import { WriteDialog } from '../components/WriteDialog';
-import { api, errorText } from '../lib/api';
+import { api, ApiError, errorText } from '../lib/api';
 import { hasRole, t, url } from '../lib/boot';
 import { mount } from '../lib/mount';
 import { failedServers, flatten, hostHref, label, query, truncatedServers, type MultiResult, type ServerRef, type WithServer } from '../lib/zabbix';
@@ -152,7 +152,10 @@ function HostDialogs({ dialog, setDialog, writable, serversLoading, onDone }: {
       title={form.kind === 'create' ? t('host.create') : t('host.edit')}
       formKey={JSON.stringify(form)}
       run={(preview) =>
-        form.kind === 'create'
+        // the target server is chosen by the user, never preselected
+        form.serverId === null
+          ? Promise.reject(new ApiError(400, 'filter.chooseServer'))
+          : form.kind === 'create'
           ? api.post(`/api/zabbix/servers/${form.serverId}/hosts`, { ...hostBody(form.value), preview })
           : api.put(`/api/zabbix/servers/${form.serverId}/hosts/${form.hostId}`, {
               ...hostBody(form.value),
@@ -320,8 +323,16 @@ function HostsPage() {
     }
   };
 
+  // a large Zabbix has tens of thousands of hosts: nothing is read until the user searches, unless the
+  // page was opened for one host group (link of the host group list)
+  const [searched, setSearched] = useState(group !== null);
   useEffect(() => {
-    void search();
+    if (group) void search();
+    else if (searched) {
+      // the group filter was cleared: wait for a search over all hosts
+      setRows([]);
+      setSearched(false);
+    }
   }, [group]);
 
 
@@ -342,13 +353,13 @@ function HostsPage() {
           loading={loading}
           trackBy={(h) => `${h.serverId}:${h.hostId}`}
           actions={writable.length > 0 && (
-            <Button variant="primary" onClick={() => setDialog({ kind: 'create', serverId: writable[0].serverId, value: emptyHost() })}>{t('host.create')}</Button>
+            <Button variant="primary" onClick={() => setDialog({ kind: 'create', serverId: null, value: emptyHost() })}>{t('host.create')}</Button>
           )}
           toolbar={
             <FetchToolbar servers={servers} serversLoading={serversLoading} selected={selected} onSelected={setSelected}
-              text={text} onText={setText} placeholder={t('host.searchPlaceholder')} loading={loading} onFetch={() => void search()} />
+              text={text} onText={setText} placeholder={t('host.searchPlaceholder')} loading={loading} onFetch={() => { setSearched(true); void search(); }} />
           }
-          empty={<Box textAlign="center" color="text-body-secondary">{t('host.empty')}</Box>}
+          empty={<Box textAlign="center" color="text-body-secondary">{searched ? t('host.empty') : t('list.searchFirst')}</Box>}
           defaultSort={{ column: 'name' }}
           columns={[
             { id: 'name', header: t('field.name'), cell: (h) => <Link href={hostHref(h.serverId, h.hostId)}>{h.name}</Link>, filterValue: (h) => h.name, isRowHeader: true, width: 240 },
@@ -370,6 +381,7 @@ function HostsPage() {
         onDone={(_, message) => {
           setDialog(null);
           push('success', message);
+          setSearched(true);
           void search();
         }}
       />

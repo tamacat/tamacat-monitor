@@ -191,9 +191,8 @@ function ProxiesPage() {
     }
   };
 
-  useEffect(() => {
-    void search();
-  }, []);
+  // like the other lists, nothing is read until the user fetches
+  const [searched, setSearched] = useState(false);
 
   const offline = rows.filter((p) => p.state === 1).length;
   const modeOptions = [{ value: '', label: t('proxy.anyMode') }, { value: '0', label: t('proxy.mode.0') }, { value: '1', label: t('proxy.mode.1') }];
@@ -216,11 +215,11 @@ function ProxiesPage() {
           trackBy={(p) => `${p.serverId}:${p.proxyId}`}
           toolbar={
             <FetchToolbar servers={servers} serversLoading={serversLoading} selected={selected} onSelected={setSelected}
-              text={text} onText={setText} placeholder={t('proxy.searchPlaceholder')} loading={loading} onFetch={() => void search()}>
+              text={text} onText={setText} placeholder={t('proxy.searchPlaceholder')} loading={loading} onFetch={() => { setSearched(true); void search(); }}>
               <Select options={modeOptions} selectedOption={modeOptions.find((o) => o.value === mode) ?? modeOptions[0]} onChange={(e) => setMode(e.detail.selectedOption.value ?? '')} ariaLabel={t('field.mode')} />
             </FetchToolbar>
           }
-          empty={<Box textAlign="center" color="text-body-secondary">{t('proxy.empty')}</Box>}
+          empty={<Box textAlign="center" color="text-body-secondary">{searched ? t('proxy.empty') : t('list.searchFirst')}</Box>}
           defaultSort={{ column: 'state' }}
           columns={[
             { id: 'name', header: t('field.name'), cell: (p) => <Link href={proxyHref(p.serverId, p.proxyId)}>{p.name}</Link>, filterValue: (p) => p.name, isRowHeader: true, width: 220 },

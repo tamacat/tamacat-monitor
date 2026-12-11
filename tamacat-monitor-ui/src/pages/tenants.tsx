@@ -12,7 +12,6 @@ import Input from '@cloudscape-design/components/input';
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs';
 import Link from '@cloudscape-design/components/link';
 import Modal from '@cloudscape-design/components/modal';
-import Multiselect from '@cloudscape-design/components/multiselect';
 import Select from '@cloudscape-design/components/select';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Spinner from '@cloudscape-design/components/spinner';
@@ -26,8 +25,9 @@ import { ServerErrors } from '../components/ServerFilter';
 import { api, errorText, fieldError } from '../lib/api';
 import { formatDateTime, t, url } from '../lib/boot';
 import { mount } from '../lib/mount';
-import type { HostGroup } from '../lib/types';
 import { duration, failedServers, flatten, hostHref, query, severityLabel, severityStatus, truncatedServers, type MultiResult, type WithServer } from '../lib/zabbix';
+import { RemoteMultiselect, type Choice } from '../components/RemoteSelect';
+import { searchServerHostGroups } from '../lib/zabbix';
 import { flashNextPage, Shell, useFlash } from '../shell/Shell';
 
 type TenantStatus = 'ACTIVE' | 'SUSPENDED';
@@ -190,10 +190,8 @@ function ScopesModal({ tenant, initial, onClose, onDone }: { tenant: Tenant; ini
   const [sources, setSources] = useState<SourceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [serverId, setServerId] = useState<number | null>(null);
-  const [groups, setGroups] = useState<HostGroup[]>([]);
-  const [groupsLoading, setGroupsLoading] = useState(false);
-  const [groupsError, setGroupsError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<number[]>([]);
+  // host groups chosen to add (searched on the server: a Zabbix can have thousands)
+  const [picked, setPicked] = useState<Choice[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -207,27 +205,16 @@ function ScopesModal({ tenant, initial, onClose, onDone }: { tenant: Tenant; ini
   const zabbixServers = sources.find((s) => s.sourceType === ZABBIX)?.sources ?? [];
   const sourceName = (s: TenantScope) => s.sourceName ?? zabbixServers.find((x) => x.sourceId === s.sourceId)?.name ?? `#${s.sourceId}`;
 
-  const loadGroups = async (id: number) => {
+  const loadGroups = (id: number) => {
     setServerId(id);
-    setGroups([]);
     setPicked([]);
-    setGroupsError(null);
-    setGroupsLoading(true);
-    try {
-      setGroups(await api.get<HostGroup[]>(`/api/servers/${id}/hostgroups?limit=1000`));
-    } catch (e) {
-      setGroupsError(errorText(e));
-    } finally {
-      setGroupsLoading(false);
-    }
   };
 
   const add = () => {
     if (serverId === null) return;
     const name = zabbixServers.find((s) => s.sourceId === serverId)?.name ?? null;
-    const added = groups
-      .filter((g) => picked.includes(g.groupId))
-      .map((g): TenantScope => ({ sourceType: ZABBIX, sourceId: serverId, sourceName: name, scopeType: ZABBIX_HOSTGROUP, refId: String(g.groupId), refName: g.name, includeSubgroups: false }))
+    const added = picked
+      .map((g): TenantScope => ({ sourceType: ZABBIX, sourceId: serverId, sourceName: name, scopeType: ZABBIX_HOSTGROUP, refId: g.value, refName: g.label, includeSubgroups: false }))
       .filter((s) => !scopes.some((x) => scopeKey(x) === scopeKey(s)));
     setScopes([...scopes, ...added]);
     setPicked([]);
@@ -275,19 +262,18 @@ function ScopesModal({ tenant, initial, onClose, onDone }: { tenant: Tenant; ini
               statusType={loading ? 'loading' : 'finished'}
               selectedOption={serverId === null ? null : { value: String(serverId), label: zabbixServers.find((s) => s.sourceId === serverId)?.name ?? String(serverId) }}
               options={zabbixServers.map((s) => ({ value: String(s.sourceId), label: s.name }))}
-              onChange={(e) => void loadGroups(Number(e.detail.selectedOption.value))}
+              onChange={(e) => loadGroups(Number(e.detail.selectedOption.value))}
               placeholder={t('user.assignments.chooseServer')}
               empty={t('user.assignments.noServer')}
             />
           </FormField>
-          <FormField label={t('field.hostGroups')} errorText={groupsError ?? undefined}>
-            <Multiselect
-              statusType={groupsLoading ? 'loading' : 'finished'}
+          <FormField label={t('field.hostGroups')}>
+            <RemoteMultiselect
+              values={picked.map((g) => g.value)}
+              deps={[serverId]}
               disabled={serverId === null}
-              filteringType="auto"
-              selectedOptions={groups.filter((g) => picked.includes(g.groupId)).map((g) => ({ value: String(g.groupId), label: g.name }))}
-              options={groups.map((g) => ({ value: String(g.groupId), label: g.name }))}
-              onChange={(e) => setPicked(e.detail.selectedOptions.map((o) => Number(o.value)))}
+              search={searchServerHostGroups(serverId ?? 0)}
+              onChange={setPicked}
               placeholder={t('user.assignments.chooseGroups')}
               hideTokens
             />
