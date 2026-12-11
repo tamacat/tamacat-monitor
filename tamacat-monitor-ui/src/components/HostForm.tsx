@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react';
 import AttributeEditor from '@cloudscape-design/components/attribute-editor';
 import ColumnLayout from '@cloudscape-design/components/column-layout';
 import FormField from '@cloudscape-design/components/form-field';
 import Input from '@cloudscape-design/components/input';
-import Multiselect from '@cloudscape-design/components/multiselect';
 import SegmentedControl from '@cloudscape-design/components/segmented-control';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Textarea from '@cloudscape-design/components/textarea';
 import Toggle from '@cloudscape-design/components/toggle';
 
-import { api } from '../lib/api';
 import { t } from '../lib/boot';
-import { flatten, query, type MultiResult } from '../lib/zabbix';
+import { resolveHostGroups, searchHostGroups } from '../lib/zabbix';
+import { RemoteMultiselect } from './RemoteSelect';
 
 export interface HostFormValue {
   host: string;
@@ -45,19 +43,7 @@ export function hostBody(v: HostFormValue) {
 
 /** Fields of a host (create / edit). Host groups are those the user may use on the server. */
 export function HostForm({ serverId, value, onChange, editing }: { serverId: number | null; value: HostFormValue; onChange: (v: HostFormValue) => void; editing?: boolean }) {
-  const [groups, setGroups] = useState<{ groupId: number; name: string }[]>([]);
-  const [loading, setLoading] = useState(false);
   const set = <K extends keyof HostFormValue>(k: K, v: HostFormValue[K]) => onChange({ ...value, [k]: v });
-
-  useEffect(() => {
-    if (serverId === null) return;
-    setLoading(true);
-    api.get<MultiResult<{ groupId: number; name: string }>>('/api/zabbix/hostgroups' + query({ limit: 500 }, [serverId]))
-      .then((r) => setGroups(flatten(r)))
-      .finally(() => setLoading(false));
-  }, [serverId]);
-
-  const options = groups.map((g) => ({ value: String(g.groupId), label: g.name }));
 
   return (
     <SpaceBetween size="m">
@@ -70,13 +56,14 @@ export function HostForm({ serverId, value, onChange, editing }: { serverId: num
         </FormField>
       </ColumnLayout>
       <FormField label={t('field.hostGroups')} description={t('host.groupsHelp')}>
-        <Multiselect
-          statusType={loading ? 'loading' : 'finished'}
-          filteringType="auto"
-          options={options}
-          selectedOptions={options.filter((o) => value.groupIds.includes(Number(o.value)))}
-          onChange={(e) => set('groupIds', e.detail.selectedOptions.map((o) => Number(o.value)))}
-          placeholder={t('user.assignments.chooseGroups')}
+        {/* host groups can be many: searched on the server */}
+        <RemoteMultiselect
+          values={value.groupIds.map(String)}
+          deps={[serverId]}
+          disabled={serverId === null}
+          search={searchHostGroups(serverId ?? 0)}
+          resolve={serverId === null ? undefined : resolveHostGroups(serverId)}
+          onChange={(x) => set('groupIds', x.map((o) => Number(o.value)))}
         />
       </FormField>
       <ColumnLayout columns={3}>

@@ -285,10 +285,6 @@ function ItemsPage() {
   const canWrite = server !== null && writable.some((s) => s.serverId === server);
   const serverName = servers.find((s) => s.serverId === server)?.name ?? '';
 
-  useEffect(() => {
-    if (server === null && servers.length > 0) setServer(servers[0].serverId);
-  }, [servers]);
-
   /** Pages of the API until a short page or MAX_ROWS rows. */
   const search = async () => {
     if (server === null) return;
@@ -310,9 +306,13 @@ function ItemsPage() {
     }
   };
 
+  // a large Zabbix has millions of items: nothing is read until the user searches, unless the page was
+  // opened for one host (links from the host pages). No server is chosen for the user (like "All servers"
+  // on the multi-server lists, nothing is preselected).
+  const [searched, setSearched] = useState(false);
   useEffect(() => {
-    void search();
-  }, [server]);
+    if (hostId !== null && server !== null) void search();
+  }, []);
 
   const hostName = hostId ? rows[0]?.hostName : undefined;
   return (
@@ -338,11 +338,11 @@ function ItemsPage() {
             <Button variant="primary" onClick={() => setDialog({ kind: 'create', serverId: server, value: emptyItem(hostId) })}>{t('item.create')}</Button>
           )}
           toolbar={
-            <FetchToolbar servers={servers} serversLoading={serversLoading} text={text} onText={setText} placeholder={t('item.searchPlaceholder')} loading={loading} onFetch={() => void search()}>
-              <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); window.history.replaceState(null, '', `?server=${id}`); }} />
+            <FetchToolbar servers={servers} serversLoading={serversLoading} text={text} onText={setText} placeholder={t('item.searchPlaceholder')} loading={loading} onFetch={() => { setSearched(true); void search(); }}>
+              <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); setRows([]); setSearched(false); window.history.replaceState(null, '', `?server=${id}`); }} />
             </FetchToolbar>
           }
-          empty={<Box textAlign="center" color="text-body-secondary">{server === null ? t('filter.chooseServer') : t('item.empty')}</Box>}
+          empty={<Box textAlign="center" color="text-body-secondary">{server === null ? t('filter.chooseServer') : hostId === null && !searched ? t('list.searchFirst') : t('item.empty')}</Box>}
           defaultSort={{ column: 'host' }}
           columns={[
             { id: 'host', header: t('field.host'), cell: (i) => server !== null ? <Link href={hostHref(server, i.hostId)}>{i.hostName}</Link> : i.hostName, filterValue: (i) => i.hostName, enumerated: true },

@@ -53,21 +53,54 @@ public final class ActionReader {
 	public record Choice(long id, String name) {
 	}
 
-	public record Choices(List<Choice> userGroups, List<Choice> users, List<Choice> mediaTypes) {
+	/** Media types for the action form (few per server, read in full). */
+	public record Choices(List<Choice> mediaTypes) {
 	}
 
-	/** Recipients and media types for the action form (reference only, D-07). */
+	/** Kind of recipient searched by {@link #recipients}. */
+	public enum RecipientKind {
+		USERS, USER_GROUPS
+	}
+
+	/** Media types for the action form (reference only, D-07). Users and user groups are searched: see {@link #recipients}. */
 	public Choices choices(SqlOperations db) {
-		return new Choices(
-				db.queryList(PreparedSql.of("select usrgrpid, name from usrgrp order by name"),
-						r -> new Choice(r.getLong(1), r.getString(2))),
-				db.queryList(PreparedSql.of("select userid, username, name, surname from users order by username"), r -> {
-					String full = (r.getString("name") + " " + r.getString("surname")).strip();
-					return new Choice(r.getLong("userid"), full.isEmpty() ? r.getString("username")
-							: r.getString("username") + " (" + full + ")");
-				}),
-				db.queryList(PreparedSql.of("select mediatypeid, name from media_type order by name"),
-						r -> new Choice(r.getLong(1), r.getString(2))));
+		return new Choices(db.queryList(PreparedSql.of("select mediatypeid, name from media_type order by name"),
+				r -> new Choice(r.getLong(1), r.getString(2))));
+	}
+
+	/**
+	 * Users or user groups for the action form: those whose name contains {@code text}, or those with
+	 * {@code ids} (names of the recipients already chosen). A large Zabbix has thousands of users, so
+	 * they are not read in full.
+	 */
+	public List<Choice> recipients(SqlOperations db, RecipientKind kind, String text, java.util.Collection<Long> ids,
+			Page page) {
+		List<Param> where = new ArrayList<>();
+		boolean users = kind == RecipientKind.USERS;
+		if (ids != null && !ids.isEmpty()) {
+			where.add(Conditions.in(users ? "userid" : "usrgrpid", ids));
+		}
+		if (text != null && !text.isBlank()) {
+			String t = text.strip();
+			where.add(users
+					? Conditions.likeIgnoreCase("username", t, LikeMode.CONTAINS)
+							.or(Conditions.likeIgnoreCase("name", t, LikeMode.CONTAINS))
+							.or(Conditions.likeIgnoreCase("surname", t, LikeMode.CONTAINS))
+					: Conditions.likeIgnoreCase("name", t, LikeMode.CONTAINS));
+		}
+		if (users) {
+			var sql = SqlBuilder.of("select userid, username, name, surname from users").where(where)
+					.orderBy(Sort.asc("username")).build(db.dialect(), page);
+			return db.queryList(sql, r -> {
+				String full = ((r.getString("name") == null ? "" : r.getString("name")) + " "
+						+ (r.getString("surname") == null ? "" : r.getString("surname"))).strip();
+				return new Choice(r.getLong("userid"), full.isEmpty() ? r.getString("username")
+						: r.getString("username") + " (" + full + ")");
+			});
+		}
+		var sql = SqlBuilder.of("select usrgrpid, name from usrgrp").where(where).orderBy(Sort.asc("name"))
+				.build(db.dialect(), page);
+		return db.queryList(sql, r -> new Choice(r.getLong(1), r.getString(2)));
 	}
 
 	public List<ActionSummary> search(SqlOperations db, Integer eventSource, String text, Page page) {

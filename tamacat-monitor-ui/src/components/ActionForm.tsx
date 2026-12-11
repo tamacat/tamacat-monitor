@@ -7,7 +7,6 @@ import Container from '@cloudscape-design/components/container';
 import FormField from '@cloudscape-design/components/form-field';
 import Header from '@cloudscape-design/components/header';
 import Input from '@cloudscape-design/components/input';
-import Multiselect from '@cloudscape-design/components/multiselect';
 import Select from '@cloudscape-design/components/select';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Textarea from '@cloudscape-design/components/textarea';
@@ -15,7 +14,8 @@ import Toggle from '@cloudscape-design/components/toggle';
 
 import { api } from '../lib/api';
 import { t } from '../lib/boot';
-import { flatten, label, query, type MultiResult } from '../lib/zabbix';
+import { RemoteMultiselect, RemoteSelect } from './RemoteSelect';
+import { label, resolveHostGroups, resolveHosts, resolveRecipients, searchHostGroups, searchHosts, searchRecipients } from '../lib/zabbix';
 
 export interface ActionMessage {
   defaultMessage: boolean;
@@ -61,8 +61,6 @@ interface Choice {
 }
 
 interface Choices {
-  userGroups: Choice[];
-  users: Choice[];
   mediaTypes: Choice[];
 }
 
@@ -96,16 +94,16 @@ function newOperation(type = 0): ActionOperation {
 const CONDITION_OPERATORS: Record<number, number[]> = { 0: [0, 1], 1: [0, 1], 4: [0, 1, 5, 6], 25: [0, 1, 2, 3], 26: [0, 1, 2, 3] };
 const CONDITION_TYPES = [0, 1, 4, 25, 26];
 
-function ConditionRow({ c, groups, hosts, onChange, onRemove }: {
+function ConditionRow({ serverId, c, onChange, onRemove }: {
+  serverId: number;
   c: ActionCondition;
-  groups: Choice[];
-  hosts: Choice[];
   onChange: (c: ActionCondition) => void;
   onRemove: () => void;
 }) {
   const typeOptions = CONDITION_TYPES.map((x) => ({ value: String(x), label: label('conditionType', x) }));
   const opOptions = (CONDITION_OPERATORS[c.type] ?? [0]).map((x) => ({ value: String(x), label: label('operator', x) }));
-  const choices = c.type === 0 ? groups : c.type === 1 ? hosts : c.type === 4 ? [0, 1, 2, 3, 4, 5].map((s) => ({ id: s, name: label('severity', s) })) : null;
+  // host groups and hosts can be many: searched on the server (RemoteSelect)
+  const choices = c.type === 4 ? [0, 1, 2, 3, 4, 5].map((s) => ({ id: s, name: label('severity', s) })) : null;
   const valueOptions = choices?.map((x) => ({ value: String(x.id), label: x.name })) ?? [];
   return (
     <ColumnLayout columns={c.type === 26 ? 5 : 4}>
@@ -116,7 +114,16 @@ function ConditionRow({ c, groups, hosts, onChange, onRemove }: {
       />
       {c.type === 26 && <Input value={c.value2} placeholder={t('actionForm.tagName')} onChange={(e) => onChange({ ...c, value2: e.detail.value })} />}
       <Select options={opOptions} selectedOption={opOptions.find((o) => Number(o.value) === c.operator) ?? null} onChange={(e) => onChange({ ...c, operator: Number(e.detail.selectedOption.value) })} />
-      {choices ? (
+      {c.type === 0 || c.type === 1 ? (
+        <RemoteSelect
+          key={c.type}
+          value={c.value || null}
+          deps={[serverId, c.type]}
+          search={c.type === 0 ? searchHostGroups(serverId) : searchHosts(serverId)}
+          resolve={c.type === 0 ? resolveHostGroups(serverId) : resolveHosts(serverId)}
+          onChange={(x) => onChange({ ...c, value: x.value })}
+        />
+      ) : choices ? (
         <Select
           filteringType="auto"
           options={valueOptions}
@@ -131,7 +138,8 @@ function ConditionRow({ c, groups, hosts, onChange, onRemove }: {
   );
 }
 
-function OperationEditor({ group, op, choices, onChange, onRemove }: {
+function OperationEditor({ serverId, group, op, choices, onChange, onRemove }: {
+  serverId: number;
   group: Group;
   op: ActionOperation;
   choices: Choices;
@@ -142,8 +150,6 @@ function OperationEditor({ group, op, choices, onChange, onRemove }: {
   const setMessage = (patch: Partial<ActionMessage>) => onChange({ ...op, message: { ...m, ...patch } });
   const allType = group === 'recoveryOperations' ? 11 : group === 'updateOperations' ? 12 : null;
   const typeOptions = [0, ...(allType === null ? [] : [allType])].map((x) => ({ value: String(x), label: label('operationType', x) }));
-  const groupOptions = choices.userGroups.map((g) => ({ value: String(g.id), label: g.name }));
-  const userOptions = choices.users.map((u) => ({ value: String(u.id), label: u.name }));
   const mediaOptions = [{ value: '', label: t('action.allMedia') }, ...choices.mediaTypes.map((x) => ({ value: String(x.id), label: x.name }))];
   return (
     <Container
@@ -189,19 +195,21 @@ function OperationEditor({ group, op, choices, onChange, onRemove }: {
         {op.type === 0 && (
           <ColumnLayout columns={2}>
             <FormField label={t('actionForm.userGroups')}>
-              <Multiselect
-                filteringType="auto"
-                options={groupOptions}
-                selectedOptions={groupOptions.filter((o) => m.userGroupIds.includes(Number(o.value)))}
-                onChange={(e) => setMessage({ userGroupIds: e.detail.selectedOptions.map((o) => Number(o.value)) })}
+              <RemoteMultiselect
+                values={m.userGroupIds.map(String)}
+                deps={[serverId]}
+                search={searchRecipients(serverId, 'user-groups')}
+                resolve={resolveRecipients(serverId, 'user-groups')}
+                onChange={(x) => setMessage({ userGroupIds: x.map((o) => Number(o.value)) })}
               />
             </FormField>
             <FormField label={t('actionForm.users')}>
-              <Multiselect
-                filteringType="auto"
-                options={userOptions}
-                selectedOptions={userOptions.filter((o) => m.userIds.includes(Number(o.value)))}
-                onChange={(e) => setMessage({ userIds: e.detail.selectedOptions.map((o) => Number(o.value)) })}
+              <RemoteMultiselect
+                values={m.userIds.map(String)}
+                deps={[serverId]}
+                search={searchRecipients(serverId, 'users')}
+                resolve={resolveRecipients(serverId, 'users')}
+                onChange={(x) => setMessage({ userIds: x.map((o) => Number(o.value)) })}
               />
             </FormField>
           </ColumnLayout>
@@ -226,17 +234,12 @@ function OperationEditor({ group, op, choices, onChange, onRemove }: {
 
 /** Fields of a trigger action (create / edit). Recipients and media types are chosen from the server. */
 export function ActionForm({ serverId, value, onChange, v70 }: { serverId: number; value: ActionFormValue; onChange: (v: ActionFormValue) => void; v70: boolean }) {
-  const [choices, setChoices] = useState<Choices>({ userGroups: [], users: [], mediaTypes: [] });
-  const [groups, setGroups] = useState<Choice[]>([]);
-  const [hosts, setHosts] = useState<Choice[]>([]);
+  const [choices, setChoices] = useState<Choices>({ mediaTypes: [] });
   const set = <K extends keyof ActionFormValue>(k: K, v: ActionFormValue[K]) => onChange({ ...value, [k]: v });
 
   useEffect(() => {
+    // media types only: users, user groups, hosts and host groups are searched as they are chosen
     api.get<Choices>(`/api/zabbix/servers/${serverId}/action-choices`).then(setChoices);
-    api.get<MultiResult<{ groupId: number; name: string }>>('/api/zabbix/hostgroups' + query({ limit: 500 }, [serverId]))
-      .then((r) => setGroups(flatten(r).map((g) => ({ id: g.groupId, name: g.name }))));
-    api.get<MultiResult<{ hostId: number; name: string }>>('/api/zabbix/hosts' + query({ limit: 500 }, [serverId]))
-      .then((r) => setHosts(flatten(r).map((h) => ({ id: h.hostId, name: h.name }))));
   }, [serverId]);
 
   const evalOptions = [0, 1, 2].map((x) => ({ value: String(x), label: label('evalType', x) }));
@@ -255,6 +258,7 @@ export function ActionForm({ serverId, value, onChange, v70 }: { serverId: numbe
           key={i}
           group={group}
           op={op}
+          serverId={serverId}
           choices={choices}
           onChange={(o) => set(group, value[group].map((x, j) => (j === i ? o : x)))}
           onRemove={() => set(group, value[group].filter((_, j) => j !== i))}
@@ -297,9 +301,8 @@ export function ActionForm({ serverId, value, onChange, v70 }: { serverId: numbe
         {value.conditions.map((c, i) => (
           <ConditionRow
             key={i}
+            serverId={serverId}
             c={c}
-            groups={groups}
-            hosts={hosts}
             onChange={(n) => set('conditions', value.conditions.map((x, j) => (j === i ? n : x)))}
             onRemove={() => set('conditions', value.conditions.filter((_, j) => j !== i))}
           />

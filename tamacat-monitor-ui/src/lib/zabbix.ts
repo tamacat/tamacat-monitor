@@ -98,3 +98,46 @@ export function duration(fromIso: string): string {
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
+
+// ---- searched choices (RemoteSelect): never the whole list of hosts, host groups or users ----
+
+type SearchedChoice = { value: string; label: string };
+
+/** Host groups the user can see on one server, by name. */
+export const searchHostGroups = (serverId: number) => async (q: string, limit: number): Promise<SearchedChoice[]> =>
+  flatten(await api.get<MultiResult<{ groupId: number; name: string }>>('/api/zabbix/hostgroups' + query({ q, limit }, [serverId])))
+    .map((g) => ({ value: String(g.groupId), label: g.name }));
+
+/** Hosts the user can see on one server, by name, host name or address. */
+export const searchHosts = (serverId: number) => async (q: string, limit: number): Promise<SearchedChoice[]> =>
+  flatten(await api.get<MultiResult<{ hostId: number; host: string; name: string }>>('/api/zabbix/hosts' + query({ q, limit }, [serverId])))
+    .map((h) => ({ value: String(h.hostId), label: h.name }));
+
+/** All host groups of a server (system administrators assigning scopes), by name. */
+export const searchServerHostGroups = (serverId: number) => async (q: string, limit: number): Promise<SearchedChoice[]> =>
+  (await api.get<{ groupId: number; name: string }[]>(`/api/servers/${serverId}/hostgroups` + query({ q, limit })))
+    .map((g) => ({ value: String(g.groupId), label: g.name }));
+
+/** Names of host groups by id (one request each; used for the few chosen ones). */
+export const resolveHostGroups = (serverId: number) => (ids: string[]): Promise<SearchedChoice[]> =>
+  Promise.all(ids.map((id) => api.get<{ groupId: number; name: string }>(`/api/zabbix/servers/${serverId}/hostgroups/${id}`)
+    .then((g) => ({ value: id, label: g.name })).catch(() => null)))
+    .then((r) => r.filter((x): x is SearchedChoice => x !== null));
+
+export const resolveHosts = (serverId: number) => (ids: string[]): Promise<SearchedChoice[]> =>
+  Promise.all(ids.map((id) => api.get<{ host: { name: string } }>(`/api/zabbix/servers/${serverId}/hosts/${id}`)
+    .then((d) => ({ value: id, label: d.host.name })).catch(() => null)))
+    .then((r) => r.filter((x): x is SearchedChoice => x !== null));
+
+/** Zabbix users or user groups (action recipients), by name, or by id. */
+export const searchRecipients = (serverId: number, kind: 'users' | 'user-groups') => async (q: string, limit: number): Promise<SearchedChoice[]> =>
+  (await api.get<{ id: number; name: string }[]>(`/api/zabbix/servers/${serverId}/action-choices/${kind}` + query({ q, limit })))
+    .map((x) => ({ value: String(x.id), label: x.name }));
+
+export const resolveRecipients = (serverId: number, kind: 'users' | 'user-groups') => async (ids: string[]): Promise<SearchedChoice[]> => {
+  const q = new URLSearchParams();
+  ids.forEach((id) => q.append('id', id));
+  q.append('limit', String(ids.length));
+  return (await api.get<{ id: number; name: string }[]>(`/api/zabbix/servers/${serverId}/action-choices/${kind}?${q}`))
+    .map((x) => ({ value: String(x.id), label: x.name }));
+};

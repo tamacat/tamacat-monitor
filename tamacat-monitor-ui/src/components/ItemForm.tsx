@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import AttributeEditor from '@cloudscape-design/components/attribute-editor';
 import ColumnLayout from '@cloudscape-design/components/column-layout';
 import FormField from '@cloudscape-design/components/form-field';
@@ -8,9 +7,9 @@ import SpaceBetween from '@cloudscape-design/components/space-between';
 import Textarea from '@cloudscape-design/components/textarea';
 import Toggle from '@cloudscape-design/components/toggle';
 
-import { api } from '../lib/api';
 import { t } from '../lib/boot';
-import { flatten, label, query, type MultiResult } from '../lib/zabbix';
+import { label, resolveHosts, searchHosts } from '../lib/zabbix';
+import { RemoteSelect } from './RemoteSelect';
 
 export interface ItemFormValue {
   hostId: number | null;
@@ -55,20 +54,9 @@ export function itemBody(v: ItemFormValue) {
 
 /** Fields of an item (create / edit). On edit, the host, key, type and type of information are fixed. */
 export function ItemForm({ serverId, value, onChange, editing }: { serverId: number | null; value: ItemFormValue; onChange: (v: ItemFormValue) => void; editing?: boolean }) {
-  const [hosts, setHosts] = useState<{ hostId: number; name: string }[]>([]);
-  const [loading, setLoading] = useState(false);
   const set = <K extends keyof ItemFormValue>(k: K, v: ItemFormValue[K]) => onChange({ ...value, [k]: v });
   const numeric = value.valueType === 0 || value.valueType === 3;
 
-  useEffect(() => {
-    if (serverId === null || editing) return;
-    setLoading(true);
-    api.get<MultiResult<{ hostId: number; name: string }>>('/api/zabbix/hosts' + query({ limit: 500 }, [serverId]))
-      .then((r) => setHosts(flatten(r)))
-      .finally(() => setLoading(false));
-  }, [serverId, editing]);
-
-  const hostOptions = hosts.map((h) => ({ value: String(h.hostId), label: h.name }));
   const typeOptions = TYPES.map((x) => ({ value: String(x), label: label('itemType', x) }));
   const valueTypeOptions = VALUE_TYPES.map((x) => ({ value: String(x), label: t(`valueType.${x}`) }));
 
@@ -76,12 +64,14 @@ export function ItemForm({ serverId, value, onChange, editing }: { serverId: num
     <SpaceBetween size="m">
       {!editing && (
         <FormField label={t('field.host')}>
-          <Select
-            statusType={loading ? 'loading' : 'finished'}
-            filteringType="auto"
-            options={hostOptions}
-            selectedOption={hostOptions.find((o) => Number(o.value) === value.hostId) ?? null}
-            onChange={(e) => set('hostId', Number(e.detail.selectedOption.value))}
+          {/* hosts can be many: searched on the server */}
+          <RemoteSelect
+            value={value.hostId === null ? null : String(value.hostId)}
+            deps={[serverId]}
+            disabled={serverId === null}
+            search={searchHosts(serverId ?? 0)}
+            resolve={serverId === null ? undefined : resolveHosts(serverId)}
+            onChange={(x) => set('hostId', Number(x.value))}
           />
         </FormField>
       )}

@@ -255,6 +255,17 @@ class RealSchemaTest {
 		var ad = new ActionReader().get(db, report.actionId()).orElseThrow();
 		assertFalse(ad.operations().isEmpty());
 		assertTrue(ad.operations().stream().anyMatch(o -> o.userGroups().contains("Zabbix administrators")));
+
+		// action form choices: media types read in full, recipients searched (or looked up by id)
+		var ar = new ActionReader();
+		assertFalse(ar.choices(db).mediaTypes().isEmpty());
+		var admins = ar.recipients(db, ActionReader.RecipientKind.USER_GROUPS, "administrators", null, page);
+		assertTrue(admins.stream().anyMatch(c -> c.name().equals("Zabbix administrators")));
+		assertEquals(List.of(admins.get(0)),
+				ar.recipients(db, ActionReader.RecipientKind.USER_GROUPS, null, List.of(admins.get(0).id()), page));
+		var users = ar.recipients(db, ActionReader.RecipientKind.USERS, "admin", null, page);
+		assertTrue(users.stream().anyMatch(c -> c.name().startsWith("Admin")));
+		assertTrue(ar.recipients(db, ActionReader.RecipientKind.USERS, "no-such-user-xyz", null, page).isEmpty());
 	}
 
 	private static void fixture(Database db, ZabbixVersion v) {

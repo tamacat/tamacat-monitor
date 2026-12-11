@@ -237,12 +237,13 @@ function ActionsPage() {
   const current = servers.find((s) => s.serverId === server);
   const canWrite = current?.writable === true;
 
+  // no server is chosen for the user, and nothing is read until the user fetches (like the other lists)
   useEffect(() => {
-    if (servers.length > 0 && (server === null || !servers.some((s) => s.serverId === server))) setServer(servers[0].serverId);
-  }, [servers]);
+    if (!serversLoading && server !== null && !servers.some((s) => s.serverId === server)) setServer(null);
+  }, [servers, serversLoading]);
 
   useEffect(() => {
-    if (server === null) return;
+    if (server === null || reload === 0) return;
     setLoading(true);
     api.get<Action[]>(`/api/zabbix/servers/${server}/actions` + query({ eventsource: source }))
       .then(setRows)
@@ -251,7 +252,7 @@ function ActionsPage() {
         setRows([]);
       })
       .finally(() => setLoading(false));
-  }, [server, source, reload]);
+  }, [reload]);
 
   const sourceOptions = [{ value: '', label: t('filter.anySource') }, ...[0, 1, 2, 3, 4].map((s) => ({ value: String(s), label: label('eventSource', s) }))];
 
@@ -269,11 +270,11 @@ function ActionsPage() {
         )}
         toolbar={
           <FetchToolbar servers={servers} serversLoading={serversLoading} loading={loading} onFetch={() => setReload((n) => n + 1)}>
-            <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); window.history.replaceState(null, '', `?server=${id}`); }} />
+            <ServerSelect servers={servers} loading={serversLoading} selected={server} onChange={(id) => { setServer(id); setRows([]); setReload(0); window.history.replaceState(null, '', `?server=${id}`); }} />
             <Select options={sourceOptions} selectedOption={sourceOptions.find((o) => o.value === source) ?? sourceOptions[0]} onChange={(e) => setSource(e.detail.selectedOption.value ?? '')} />
           </FetchToolbar>
         }
-        empty={<Box textAlign="center" color="text-body-secondary">{servers.length === 0 && !serversLoading ? t('action.noServer') : t('action.empty')}</Box>}
+        empty={<Box textAlign="center" color="text-body-secondary">{servers.length === 0 && !serversLoading ? t('action.noServer') : server === null ? t('filter.chooseServer') : reload === 0 ? t('list.searchFirst') : t('action.empty')}</Box>}
         defaultSort={{ column: 'name' }}
         columns={[
           { id: 'name', header: t('field.name'), cell: (a) => (server !== null ? <Link href={actionHref(server, a.actionId)}>{a.name}</Link> : a.name), filterValue: (a) => a.name, isRowHeader: true, width: 280 },

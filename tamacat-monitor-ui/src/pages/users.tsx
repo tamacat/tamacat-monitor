@@ -25,7 +25,9 @@ import { ActionsMenu, DataTable } from '../components/DataTable';
 import { api, errorText, fieldError } from '../lib/api';
 import { boot, formatDateTime, ROLES, t, url, type Role } from '../lib/boot';
 import { mount } from '../lib/mount';
-import type { HostGroup, User, UserDetail, UserScope, ZabbixServer } from '../lib/types';
+import type { User, UserDetail, UserScope, ZabbixServer } from '../lib/types';
+import { RemoteMultiselect, type Choice } from '../components/RemoteSelect';
+import { searchServerHostGroups } from '../lib/zabbix';
 import { flashNextPage, Shell, useFlash } from '../shell/Shell';
 
 const LOCALES = [
@@ -227,10 +229,8 @@ function AssignmentsModal({ user, onClose, onDone }: { user: User; onClose: () =
   const [busy, setBusy] = useState(false);
 
   const [scopeServer, setScopeServer] = useState<number | null>(null);
-  const [groups, setGroups] = useState<HostGroup[]>([]);
-  const [groupsLoading, setGroupsLoading] = useState(false);
-  const [groupsError, setGroupsError] = useState<string | null>(null);
-  const [pickedGroups, setPickedGroups] = useState<number[]>([]);
+  // host groups chosen to add (searched on the server: a Zabbix can have thousands)
+  const [pickedGroups, setPickedGroups] = useState<Choice[]>([]);
 
   useEffect(() => {
     void (async () => {
@@ -247,27 +247,16 @@ function AssignmentsModal({ user, onClose, onDone }: { user: User; onClose: () =
     })();
   }, [user.userId]);
 
-  const loadGroups = async (serverId: number) => {
+  const loadGroups = (serverId: number) => {
     setScopeServer(serverId);
-    setGroups([]);
     setPickedGroups([]);
-    setGroupsError(null);
-    setGroupsLoading(true);
-    try {
-      setGroups(await api.get<HostGroup[]>(`/api/servers/${serverId}/hostgroups?limit=1000`));
-    } catch (e) {
-      setGroupsError(errorText(e));
-    } finally {
-      setGroupsLoading(false);
-    }
   };
 
   const addScopes = () => {
     if (scopeServer === null) return;
-    const add = groups
-      .filter((g) => pickedGroups.includes(g.groupId))
-      .filter((g) => !scopes.some((s) => s.serverId === scopeServer && s.hostgroupId === g.groupId))
-      .map((g) => ({ serverId: scopeServer, hostgroupId: g.groupId, hostgroupName: g.name, includeSubgroups: false }));
+    const add = pickedGroups
+      .map((g) => ({ serverId: scopeServer, hostgroupId: Number(g.value), hostgroupName: g.label, includeSubgroups: false }))
+      .filter((g) => !scopes.some((s) => s.serverId === scopeServer && s.hostgroupId === g.hostgroupId));
     setScopes([...scopes, ...add]);
     setPickedGroups([]);
   };
@@ -333,19 +322,18 @@ function AssignmentsModal({ user, onClose, onDone }: { user: User; onClose: () =
                 statusType={loading ? 'loading' : 'finished'}
                 selectedOption={scopeServer === null ? null : { value: String(scopeServer), label: serverName(scopeServer) }}
                 options={usableServers.map((s) => ({ value: String(s.serverId), label: s.name }))}
-                onChange={(e) => void loadGroups(Number(e.detail.selectedOption.value))}
+                onChange={(e) => loadGroups(Number(e.detail.selectedOption.value))}
                 placeholder={t('user.assignments.chooseServer')}
                 empty={t('user.assignments.noServer')}
               />
             </FormField>
-            <FormField label={t('field.hostGroups')} errorText={groupsError ?? undefined}>
-              <Multiselect
-                statusType={groupsLoading ? 'loading' : 'finished'}
+            <FormField label={t('field.hostGroups')}>
+              <RemoteMultiselect
+                values={pickedGroups.map((g) => g.value)}
+                deps={[scopeServer]}
                 disabled={scopeServer === null}
-                filteringType="auto"
-                selectedOptions={groups.filter((g) => pickedGroups.includes(g.groupId)).map((g) => ({ value: String(g.groupId), label: g.name }))}
-                options={groups.map((g) => ({ value: String(g.groupId), label: g.name }))}
-                onChange={(e) => setPickedGroups(e.detail.selectedOptions.map((o) => Number(o.value)))}
+                search={searchServerHostGroups(scopeServer ?? 0)}
+                onChange={setPickedGroups}
                 placeholder={t('user.assignments.chooseGroups')}
                 hideTokens
               />

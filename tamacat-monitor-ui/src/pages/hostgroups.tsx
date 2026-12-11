@@ -14,7 +14,7 @@ import Table from '@cloudscape-design/components/table';
 import { ActionsMenu, DataTable } from '../components/DataTable';
 import { FetchToolbar, ServerErrors, ServerSelect, useServers } from '../components/ServerFilter';
 import { WriteDialog } from '../components/WriteDialog';
-import { api, errorText } from '../lib/api';
+import { api, ApiError, errorText } from '../lib/api';
 import { t, url } from '../lib/boot';
 import { mount } from '../lib/mount';
 import { failedServers, flatten, hostHref, query, truncatedServers, type MultiResult, type WithServer } from '../lib/zabbix';
@@ -178,9 +178,8 @@ function HostGroupsPage() {
     }
   };
 
-  useEffect(() => {
-    void search();
-  }, []);
+  // host groups can be thousands: nothing is read until the user searches
+  const [searched, setSearched] = useState(false);
 
   return (
     <Shell active="/hostgroups" flash={flash} contentType="table" breadcrumbs={[{ text: t('nav.hostgroups'), href: '/hostgroups' }]}>
@@ -194,15 +193,15 @@ function HostGroupsPage() {
           loading={loading}
           trackBy={(g) => `${g.serverId}:${g.groupId}`}
           actions={writableServers.length > 0 && (
-            <Button variant="primary" onClick={() => { setName(''); setTarget(writableServers[0]?.serverId ?? null); setCreating(true); }}>
+            <Button variant="primary" onClick={() => { setName(''); setTarget(null); setCreating(true); }}>
               {t('hostgroup.create')}
             </Button>
           )}
           toolbar={
             <FetchToolbar servers={servers} serversLoading={serversLoading} selected={selected} onSelected={setSelected}
-              text={text} onText={setText} placeholder={t('hostgroup.searchPlaceholder')} loading={loading} onFetch={() => void search()} />
+              text={text} onText={setText} placeholder={t('hostgroup.searchPlaceholder')} loading={loading} onFetch={() => { setSearched(true); void search(); }} />
           }
-          empty={<Box textAlign="center" color="text-body-secondary">{t('hostgroup.empty')}</Box>}
+          empty={<Box textAlign="center" color="text-body-secondary">{searched ? t('hostgroup.empty') : t('list.searchFirst')}</Box>}
           defaultSort={{ column: 'name' }}
           columns={[
             { id: 'name', header: t('field.name'), cell: (g) => <Link href={groupHref(g.serverId, g.groupId)}>{g.name}</Link>, filterValue: (g) => g.name, isRowHeader: true, width: 320 },
@@ -221,11 +220,14 @@ function HostGroupsPage() {
         <WriteDialog
           title={t('hostgroup.create')}
           formKey={`${target}|${name}`}
-          run={(preview) => api.post(`/api/zabbix/servers/${target}/hostgroups`, { name, preview })}
+          run={(preview) => (target === null
+            ? Promise.reject(new ApiError(400, 'filter.chooseServer'))
+            : api.post(`/api/zabbix/servers/${target}/hostgroups`, { name, preview }))}
           onClose={() => setCreating(false)}
           onDone={() => {
             setCreating(false);
             push('success', t('hostgroup.created', { name }));
+            setSearched(true);
             void search();
           }}
         >
