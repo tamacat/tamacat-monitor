@@ -303,6 +303,9 @@ function ScopesModal({ tenant, initial, onClose, onDone }: { tenant: Tenant; ini
           items={scopes}
           trackBy={scopeKey}
           empty={<Box color="text-body-secondary">{t('tenant.noScopes')}</Box>}
+          // the remove button stays in view when the dialog is narrower than the table
+          stickyColumns={{ first: 0, last: 1 }}
+          wrapLines
           columnDefinitions={[
             { id: 'type', header: t('tenant.scopeType'), cell: (s) => t(`tenant.scopeType.${s.scopeType}`) },
             { id: 'source', header: t('field.server'), cell: sourceName },
