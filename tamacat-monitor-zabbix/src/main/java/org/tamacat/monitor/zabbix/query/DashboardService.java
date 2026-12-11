@@ -83,11 +83,11 @@ public final class DashboardService {
 	}
 
 	public Overview overview(User user) {
-		var assignments = query.assignments(user);
-		List<ServerResult<Cached>> results = query.fanOut(user, Set.of(), c -> List.of(summary(c)));
+		var grants = query.grants(user);
+		List<ServerResult<Cached>> results = query.fanOut(grants, Set.of(), c -> List.of(summary(c)));
 		List<ServerCard> cards = new ArrayList<>();
 		for (ServerResult<Cached> r : results) {
-			boolean admin = AccessResolver.isServerAdmin(user, assignments, r.serverId());
+			boolean admin = AccessResolver.isServerAdmin(grants, r.serverId());
 			if (r.errorKey() == null && !r.items().isEmpty()) {
 				Cached c = r.items().get(0);
 				cards.add(new ServerCard(r.serverId(), r.serverName(), r.zabbixVersion(), "OK", c.summary(), c.at(), false, admin));
@@ -99,7 +99,7 @@ public final class DashboardService {
 		// servers the user administers that are not queryable now (connection error, unsupported version)
 		Set<Long> shown = cards.stream().map(ServerCard::serverId).collect(java.util.stream.Collectors.toSet());
 		for (ZabbixServer s : servers.findAll()) {
-			if (s.enabled() && !shown.contains(s.serverId()) && AccessResolver.isServerAdmin(user, assignments, s.serverId())) {
+			if (s.enabled() && !shown.contains(s.serverId()) && AccessResolver.isServerAdmin(grants, s.serverId())) {
 				String status = s.lastStatus() == null ? "UNKNOWN" : s.lastStatus();
 				cards.add(fallback(s.serverId(), s.name(), s.zabbixVersion(), status, true));
 			}

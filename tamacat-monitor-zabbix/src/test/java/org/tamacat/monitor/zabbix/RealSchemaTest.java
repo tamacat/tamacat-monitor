@@ -21,7 +21,7 @@ import org.tamacat.monitor.user.Role;
 import org.tamacat.monitor.user.User;
 import org.tamacat.monitor.user.UserScope;
 import org.tamacat.monitor.zabbix.access.AccessResolver;
-import org.tamacat.monitor.zabbix.access.AccessResolver.Assignments;
+import org.tamacat.monitor.zabbix.access.Grants;
 import org.tamacat.monitor.zabbix.access.AccessScope;
 import org.tamacat.monitor.zabbix.reader.ActionReader;
 import org.tamacat.monitor.zabbix.reader.AlertReader;
@@ -112,12 +112,23 @@ class RealSchemaTest {
 
 		// subgroups by name
 		User viewer = new User(1, "v", "v", null, "en", true, false, false, 0, null, null, Set.of(Role.VIEWER), null, null);
-		AccessScope withSub = AccessResolver.resolve(viewer, new Assignments(Set.of(),
+		AccessScope withSub = AccessResolver.resolve(Grants.ofUser(viewer, Set.of(),
 				List.of(new UserScope(1, G_PARENT, "tmon-it", true))), 1, db);
-		AccessScope withoutSub = AccessResolver.resolve(viewer, new Assignments(Set.of(),
+		AccessScope withoutSub = AccessResolver.resolve(Grants.ofUser(viewer, Set.of(),
 				List.of(new UserScope(1, G_PARENT, "tmon-it", false))), 1, db);
 		assertEquals(1, hosts.search(db, withSub, new HostReader.HostQuery(null, null, null, page)).size());
 		assertTrue(hosts.search(db, withoutSub, new HostReader.HostQuery(null, null, null, page)).isEmpty());
+
+		// P11: a tenant's ranges resolve like user scopes; another tenant's range shows nothing of it
+		AccessScope tenant = AccessResolver.resolve(Grants.ofTenant("it-a", List.of(
+				org.tamacat.monitor.tenant.TenantScope.zabbixHostGroup(1, G_PARENT, "tmon-it", true))), 1, db);
+		AccessScope otherTenant = AccessResolver.resolve(Grants.ofTenant("it-b", List.of(
+				org.tamacat.monitor.tenant.TenantScope.zabbixHostGroup(1, G_OTHER, "tmon-it-other", false))), 1, db);
+		assertEquals(List.of("tmon-it-host"), hosts.search(db, tenant, new HostReader.HostQuery(null, null, null, page))
+				.stream().map(HostReader.HostSummary::host).toList());
+		assertTrue(hosts.search(db, otherTenant, new HostReader.HostQuery(null, null, null, page)).isEmpty());
+		assertTrue(hosts.get(db, otherTenant, HOST).isEmpty());
+		assertTrue(hosts.get(db, tenant, zabbixServerId).isEmpty());
 
 		// items with latest values (the Zabbix server collects its internal items)
 		var items = new ItemReader(schema).search(db, AccessScope.ALL, new ItemReader.ItemQuery(zabbixServerId, null, null, page));

@@ -19,6 +19,8 @@ import org.tamacat.monitor.security.PasswordHasher;
 import org.tamacat.monitor.security.SecretCipher;
 import org.tamacat.monitor.server.ZabbixServer;
 import org.tamacat.monitor.server.ZabbixServerRepository;
+import org.tamacat.monitor.tenant.TenantRepository;
+import org.tamacat.monitor.tenant.TenantScope;
 import org.tamacat.monitor.user.Actor;
 
 /**
@@ -195,8 +197,10 @@ public final class ZabbixServerService {
 	public void delete(long serverId, Actor actor) {
 		central.inTransaction(tx -> {
 			ZabbixServer s = repo.findById(tx, serverId).orElseThrow(() -> new NotFoundException("server " + serverId));
+			int ranges = new TenantRepository().deleteScopesOfSource(tx, TenantScope.ZABBIX, serverId);
 			repo.delete(tx, serverId);
-			audit.record(tx, actor, serverId, "zabbix_server", s.name(), "delete", Result.SUCCESS, null);
+			audit.record(tx, actor, serverId, "zabbix_server", s.name(), "delete", Result.SUCCESS,
+					ranges == 0 ? null : Map.of("tenantScopes", ranges));
 			return null;
 		});
 		pools.invalidate(serverId);

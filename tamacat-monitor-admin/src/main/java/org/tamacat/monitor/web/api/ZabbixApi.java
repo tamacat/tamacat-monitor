@@ -377,12 +377,12 @@ public class ZabbixApi extends ApiServlet {
 	}
 
 	private void servers(HttpServletResponse res, User user) throws IOException {
-		var a = zabbix().assignments(user);
+		var a = zabbix().grants(user);
 		JsonArrayBuilder arr = Json.createArrayBuilder();
-		for (var s : zabbix().accessibleServers(user)) {
+		for (var s : zabbix().accessibleServers(a)) {
 			arr.add(Json.createObjectBuilder().add("serverId", s.serverId()).add("name", s.name())
 					.add("zabbixVersion", s.zabbixVersion())
-					.add("admin", org.tamacat.monitor.zabbix.access.AccessResolver.isServerAdmin(user, a, s.serverId()))
+					.add("admin", org.tamacat.monitor.zabbix.access.AccessResolver.isServerAdmin(a, s.serverId()))
 					.add("writable", org.tamacat.monitor.zabbix.ZabbixServerService.writable(s)
 							&& org.tamacat.monitor.zabbix.ZabbixVersion.fromLabel(s.zabbixVersion()).isPresent()));
 		}
@@ -391,7 +391,7 @@ public class ZabbixApi extends ApiServlet {
 
 	// ---- parameters ----
 
-	private static Set<Long> serverIds(HttpServletRequest req) {
+	static Set<Long> serverIds(HttpServletRequest req) {
 		Set<Long> ids = new LinkedHashSet<>();
 		String[] values = req.getParameterValues("server");
 		if (values != null) {
@@ -406,17 +406,17 @@ public class ZabbixApi extends ApiServlet {
 		return ids;
 	}
 
-	private static String str(HttpServletRequest req, String name) {
+	static String str(HttpServletRequest req, String name) {
 		String v = req.getParameter(name);
 		return v == null || v.isBlank() ? null : v.length() > 200 ? v.substring(0, 200) : v;
 	}
 
-	private static Long longParam(HttpServletRequest req, String name) {
+	static Long longParam(HttpServletRequest req, String name) {
 		String v = str(req, name);
 		return v == null ? null : parseLong(v);
 	}
 
-	private static Integer intParam(HttpServletRequest req, String name) {
+	static Integer intParam(HttpServletRequest req, String name) {
 		Long v = longParam(req, name);
 		if (v != null && (v < Integer.MIN_VALUE || v > Integer.MAX_VALUE)) {
 			throw new BadRequestException(name);
@@ -424,7 +424,7 @@ public class ZabbixApi extends ApiServlet {
 		return v == null ? null : v.intValue();
 	}
 
-	private static Boolean boolParam(HttpServletRequest req, String name) {
+	static Boolean boolParam(HttpServletRequest req, String name) {
 		String v = str(req, name);
 		return v == null ? null : Boolean.parseBoolean(v);
 	}
@@ -505,7 +505,7 @@ public class ZabbixApi extends ApiServlet {
 		}
 	}
 
-	private static Page page(HttpServletRequest req, int maxLimit) {
+	static Page page(HttpServletRequest req, int maxLimit) {
 		Integer limit = intParam(req, "limit");
 		Integer offset = intParam(req, "offset");
 		int l = limit == null ? Math.min(100, maxLimit) : Math.clamp(limit, 1, maxLimit);
@@ -530,7 +530,7 @@ public class ZabbixApi extends ApiServlet {
 
 	// ---- representations ----
 
-	private static <T> void write(HttpServletResponse res, List<ServerResult<T>> results, Function<T, JsonObjectBuilder> fn)
+	static <T> void write(HttpServletResponse res, List<ServerResult<T>> results, Function<T, JsonObjectBuilder> fn)
 			throws IOException {
 		JsonArrayBuilder arr = Json.createArrayBuilder();
 		for (ServerResult<T> r : results) {
@@ -544,11 +544,11 @@ public class ZabbixApi extends ApiServlet {
 		ApiSupport.write(res, 200, Json.createObjectBuilder().add("results", arr).build());
 	}
 
-	private static JsonObjectBuilder hostGroup(HostGroupSummary g) {
+	static JsonObjectBuilder hostGroup(HostGroupSummary g) {
 		return Json.createObjectBuilder().add("groupId", g.groupId()).add("name", g.name()).add("hostCount", g.hostCount());
 	}
 
-	private static JsonObjectBuilder host(HostReader.HostSummary h) {
+	static JsonObjectBuilder host(HostReader.HostSummary h) {
 		JsonArrayBuilder groups = Json.createArrayBuilder();
 		h.groups().forEach(groups::add);
 		JsonArrayBuilder groupIds = Json.createArrayBuilder();
@@ -636,7 +636,7 @@ public class ZabbixApi extends ApiServlet {
 		return Double.isFinite(d) ? Json.createValue(d) : jakarta.json.JsonValue.NULL;
 	}
 
-	private static JsonObjectBuilder problem(ProblemReader.ProblemRow p) {
+	static JsonObjectBuilder problem(ProblemReader.ProblemRow p) {
 		JsonArrayBuilder hosts = Json.createArrayBuilder();
 		p.hosts().forEach(hosts::add);
 		return Json.createObjectBuilder().add("eventId", p.eventId()).add("name", p.name()).add("severity", p.severity())

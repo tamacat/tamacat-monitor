@@ -29,7 +29,7 @@ import org.tamacat.monitor.zabbix.ZabbixSchema;
 import org.tamacat.monitor.zabbix.ZabbixServerService;
 import org.tamacat.monitor.zabbix.ZabbixVersion;
 import org.tamacat.monitor.zabbix.access.AccessResolver;
-import org.tamacat.monitor.zabbix.access.AccessResolver.Assignments;
+import org.tamacat.monitor.zabbix.access.Grants;
 import org.tamacat.monitor.zabbix.access.AccessScope;
 import org.tamacat.monitor.zabbix.reader.ActionReader;
 import org.tamacat.monitor.zabbix.reader.AlertReader;
@@ -71,28 +71,37 @@ public final class ZabbixQueryService {
 		this.timeout = perServerTimeout;
 	}
 
-	public Assignments assignments(User user) {
-		return new Assignments(users.serverIds(user.userId()), users.scopes(user.userId()));
+	/** The user's grants, loaded once per call. */
+	public Grants grants(User user) {
+		return Grants.ofUser(user, users.serverIds(user.userId()), users.scopes(user.userId()));
 	}
 
 	/** Servers the user can read now (enabled, connected, supported version). */
 	public List<ZabbixServer> accessibleServers(User user) {
-		Assignments a = assignments(user);
+		return accessibleServers(grants(user));
+	}
+
+	/** Servers the grants reach now (enabled, connected, supported version). */
+	public List<ZabbixServer> accessibleServers(Grants a) {
 		return servers.findAll().stream()
 				.filter(s -> s.enabled() && ZabbixServerService.STATUS_OK.equals(s.lastStatus())
 						&& ZabbixVersion.fromLabel(s.zabbixVersion()).isPresent())
-				.filter(s -> AccessResolver.canAccess(user, a, s.serverId()))
+				.filter(s -> AccessResolver.canAccess(a, s.serverId()))
 				.toList();
 	}
 
 	public boolean isServerAdmin(User user, long serverId) {
-		return AccessResolver.isServerAdmin(user, assignments(user), serverId);
+		return AccessResolver.isServerAdmin(grants(user), serverId);
 	}
 
 	// ---- reads ----
 
 	public List<ServerResult<HostGroupSummary>> hostGroups(User user, Collection<Long> serverIds, String text, Page page) {
-		return fanOut(user, serverIds, c -> new HostGroupReader(c.schema()).search(c.db(), c.scope(), text, page));
+		return hostGroups(grants(user), serverIds, text, page);
+	}
+
+	public List<ServerResult<HostGroupSummary>> hostGroups(Grants grants, Collection<Long> serverIds, String text, Page page) {
+		return fanOut(grants, serverIds, c -> new HostGroupReader(c.schema()).search(c.db(), c.scope(), text, page));
 	}
 
 	public HostGroupSummary hostGroup(User user, long serverId, long groupId) {
@@ -101,7 +110,11 @@ public final class ZabbixQueryService {
 	}
 
 	public List<ServerResult<HostReader.HostSummary>> hosts(User user, Collection<Long> serverIds, HostReader.HostQuery q) {
-		return fanOut(user, serverIds, c -> new HostReader(c.schema()).search(c.db(), c.scope(), q));
+		return hosts(grants(user), serverIds, q);
+	}
+
+	public List<ServerResult<HostReader.HostSummary>> hosts(Grants grants, Collection<Long> serverIds, HostReader.HostQuery q) {
+		return fanOut(grants, serverIds, c -> new HostReader(c.schema()).search(c.db(), c.scope(), q));
 	}
 
 	public HostReader.HostDetail host(User user, long serverId, long hostId) {
@@ -139,7 +152,12 @@ public final class ZabbixQueryService {
 
 	public List<ServerResult<ProblemReader.ProblemRow>> problems(User user, Collection<Long> serverIds,
 			ProblemReader.ProblemQuery q) {
-		return fanOut(user, serverIds, c -> new ProblemReader().search(c.db(), c.scope(), q));
+		return problems(grants(user), serverIds, q);
+	}
+
+	public List<ServerResult<ProblemReader.ProblemRow>> problems(Grants grants, Collection<Long> serverIds,
+			ProblemReader.ProblemQuery q) {
+		return fanOut(grants, serverIds, c -> new ProblemReader().search(c.db(), c.scope(), q));
 	}
 
 	public List<ServerResult<AlertReader.AlertRow>> alerts(User user, Collection<Long> serverIds, AlertReader.AlertQuery q) {
@@ -176,10 +194,10 @@ public final class ZabbixQueryService {
 	 * so that fanOut does not read every server.
 	 */
 	private List<Long> adminServers(User user, Collection<Long> serverIds) {
-		Assignments a = assignments(user);
-		List<Long> ids = accessibleServers(user).stream().map(ZabbixServer::serverId)
+		Grants a = grants(user);
+		List<Long> ids = accessibleServers(a).stream().map(ZabbixServer::serverId)
 				.filter(id -> serverIds == null || serverIds.isEmpty() || serverIds.contains(id))
-				.filter(id -> AccessResolver.isServerAdmin(user, a, id)).toList();
+				.filter(id -> AccessResolver.isServerAdmin(a, id)).toList();
 		return ids.isEmpty() ? List.of(-1L) : ids;
 	}
 
@@ -205,18 +223,29 @@ public final class ZabbixQueryService {
 
 	/** Runs {@code fn} on one accessible server. */
 	public <T> T onServer(User user, long serverId, Function<Context, T> fn) {
-		Assignments a = assignments(user);
-		ZabbixServer s = accessibleServers(user).stream().filter(x -> x.serverId() == serverId).findFirst()
+		return onServer(grants(user), serverId, fn);
+	}
+
+	/** Runs {@code fn} on one server the grants reach. */
+	public <T> T onServer(Grants a, long serverId, Function<Context, T> fn) {
+		ZabbixServer s = accessibleServers(a).stream().filter(x -> x.serverId() == serverId).findFirst()
 				.orElseThrow(() -> new NotFoundException("server " + serverId));
-		return fn.apply(context(user, a, s));
+		return fn.apply(context(a, s));
 	}
 
 	/**
 	 * Runs {@code fn} on each accessible server in {@code serverIds} (all accessible servers when empty).
 	 */
 	public <T> List<ServerResult<T>> fanOut(User user, Collection<Long> serverIds, Function<Context, List<T>> fn) {
-		Assignments a = assignments(user);
-		List<ZabbixServer> targets = accessibleServers(user).stream()
+		return fanOut(grants(user), serverIds, fn);
+	}
+
+	/**
+	 * Runs {@code fn} on each server in {@code serverIds} the grants reach (all of them when empty).
+	 * Each server's reader gets the scope resolved from the grants, so the filter is applied in SQL.
+	 */
+	public <T> List<ServerResult<T>> fanOut(Grants a, Collection<Long> serverIds, Function<Context, List<T>> fn) {
+		List<ZabbixServer> targets = accessibleServers(a).stream()
 				.filter(s -> serverIds == null || serverIds.isEmpty() || serverIds.contains(s.serverId()))
 				.toList();
 		List<ServerResult<T>> results = new ArrayList<>(targets.size());
@@ -225,7 +254,7 @@ public final class ZabbixQueryService {
 		try {
 			List<Future<List<T>>> futures = new ArrayList<>(targets.size());
 			for (ZabbixServer s : targets) {
-				futures.add(ex.submit(() -> fn.apply(context(user, a, s))));
+				futures.add(ex.submit(() -> fn.apply(context(a, s))));
 			}
 			long deadline = System.nanoTime() + timeout.toNanos();
 			for (int i = 0; i < targets.size(); i++) {
@@ -255,9 +284,9 @@ public final class ZabbixQueryService {
 		return results;
 	}
 
-	private Context context(User user, Assignments a, ZabbixServer s) {
+	private Context context(Grants a, ZabbixServer s) {
 		Database db = servers.database(s);
-		return new Context(s, db, servers.schema(s), AccessResolver.resolve(user, a, s.serverId(), db));
+		return new Context(s, db, servers.schema(s), AccessResolver.resolve(a, s.serverId(), db));
 	}
 
 	public Optional<ZabbixServer> server(long serverId) {

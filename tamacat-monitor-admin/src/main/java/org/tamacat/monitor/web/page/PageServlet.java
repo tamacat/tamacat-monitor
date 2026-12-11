@@ -23,7 +23,7 @@ import org.tamacat.monitor.web.WebSession;
  * (user, CSRF token, locale, messages).
  */
 @WebServlet(urlPatterns = { "", "/login", "/users", "/servers", "/account", "/problems", "/hosts", "/hostgroups", "/items",
-		"/alerts", "/actions", "/server", "/latest", "/history", "/proxies" })
+		"/alerts", "/actions", "/server", "/latest", "/history", "/proxies", "/tenants" })
 public class PageServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
@@ -37,6 +37,8 @@ public class PageServlet extends HttpServlet {
 			Map.entry("/login", new PageDef("login", "login.title", null)),
 			Map.entry("/users", new PageDef("users", "nav.users", Role.SYSTEM_ADMIN)),
 			Map.entry("/servers", new PageDef("servers", "nav.servers", Role.SYSTEM_ADMIN)),
+			// P11: tenants and their ranges (list, ?id= for one tenant)
+			Map.entry("/tenants", new PageDef("tenants", "nav.tenants", Role.SYSTEM_ADMIN)),
 			Map.entry("/account", new PageDef("account", "nav.account", null)),
 			// P2: data is limited by the API (accessible servers and host groups)
 			Map.entry("/problems", new PageDef("problems", "nav.problems", null)),

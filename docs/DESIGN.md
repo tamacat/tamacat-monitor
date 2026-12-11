@@ -208,6 +208,7 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 | `users` | ログイン ID、表示名、パスワードハッシュ、ロケール、有効フラグ、ロック状態 |
 | `roles` / `user_roles` | `SYSTEM_ADMIN` / `SERVER_ADMIN` / `OPERATOR` / `VIEWER` |
 | `user_scopes` | ユーザー × Zabbix サーバー × ホストグループ（groupid と名前パスを保持、子グループを含むかのフラグ） |
+| `tenants` / `tenant_scopes` | テナント（コード・名前・状態・連絡先）と、割り当てた範囲（接続先の種類・接続先 ID・範囲の種類・対象 ID・名前・サブグループのフラグ）。P11、6.4 を参照 |
 | `zabbix_servers` | 名前、検出バージョン、DB URL、参照用 / 更新用 DB ユーザー、暗号化パスワード、有効フラグ、参照専用フラグ |
 | `audit_log` | 操作者、日時、対象サーバー、対象種別 / ID、操作、変更前後の差分（JSON） |
 | `login_attempts` | ロックアウト判定用 |
@@ -254,8 +255,18 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
   - スコープ外のサーバーやホストは 404、サーバー管理者専用の参照（アクション）は 403 にする。
 - アクションは Zabbix 上でグローバルなため、編集は `SERVER_ADMIN` 以上に限定する。一般ユーザーは、許可範囲のホストに関するアクションログだけを参照できる。
 - ホスト作成時は、許可グループ以外を指定できないようにする。
+- 権限は `Grants`（全サーバー / 管理するサーバー / 許可ホストグループ）にまとめてから `AccessResolver` で `AccessScope` に変換する。ユーザーもテナントも `Grants` になるので、Reader と `ZabbixQueryService` は相手がユーザーかテナントかを区別しない（6.4）。
 
-### 6.3 その他
+### 6.4 テナント（P11）
+- テナントは顧客や部門。管理コンソールの「テナント」画面（システム管理者のみ）で作成し、監視対象の範囲を割り当てる。利用者ポータル（P16）の利用者とテナントロールはポータル側に持つ（ROADMAP.md 4.1）。
+- 範囲（`tenant_scopes`）は接続先の種類に依存しない形で持つ：`source_type`（`ZABBIX`、今後 `AWS` など）、`source_id`（Zabbix ではサーバー ID）、`scope_type`（`ZABBIX_HOSTGROUP`、今後 `AWS_ACCOUNT` など）、`ref_id`（ホストグループ ID）、`ref_name`（割り当て時の名前）、`include_subgroups`。接続先ごとに外部キーを張れないため、接続先を削除するときにその接続先の範囲を同じトランザクションで消す（Zabbix サーバーの削除）。
+- **接続先の抽象化**：コアは接続先を `SourceConnector`（`source` パッケージ）としてだけ扱う。範囲の割り当て時に、範囲の種類を受け持つコネクターで「接続先と対象がいま存在するか」を確かめ、現在の名前を保存する。Zabbix は `ZabbixConnector`（登録済みサーバー、`ZABBIX_HOSTGROUP`）。AWS / Azure（P14 / P15）は同じインターフェースを実装したモジュールを足すだけで、テナントのテーブルや画面の枠は変えない。
+- **分離**：テナントの参照は `Grants.ofTenant`（テナントの `ZABBIX_HOSTGROUP` の範囲だけ。サーバー管理の権限は持たない）から、ユーザーと同じ `AccessResolver` → `AccessScope` → Reader の SQL 条件で絞り込む。画面や API の条件には頼らない。`TenantIsolationTest`（CI で動く H2 上の Zabbix 6.0 の部分スキーマ）と `RealSchemaTest`（6.0 / 7.0 / 8.0）で、他テナントのホスト・ホストグループ・障害が一覧にも ID 指定にも出ないことを確かめる。
+- 管理コンソールのテナント詳細では、そのテナントに見えるホストと障害を表示する（`/api/tenants/{id}/hosts`、`/problems`、`/hostgroups`）。ポータル（P16）に送る集約データの確認用。
+- 停止中（`SUSPENDED`）のテナントも範囲は残す。ポータルの利用者を拒否するのは P16 で実装する。
+- 監査ログ：テナントの作成・更新・削除・範囲の変更（`target_type` = `tenant`、対象はコード）。
+
+### 6.5 その他
 - 秘密情報（Zabbix DB パスワード）は AES-256-GCM で暗号化する。鍵は `TMON_SECRET_KEY(_FILE)`（base64 の 32 バイト）。暗号化時の付加データに「列名:サーバー ID」を入れ、別の行や列に値をコピーしても復号できないようにする。パスワードは API から返さない（書き込み専用）。
 - ログインの失敗制限：アカウントごと（既定 5 回で 15 分ロック）に加え、接続元ごと（既定 15 分に 20 回失敗で拒否）。接続元は次のとおり決める（`ClientAddress`、T-503・T-109、docs/SECURITY.md）。
   - tamacat-httpd は `X-Forwarded-For` を自分に接続してきたアドレスに置き換えて内蔵 Tomcat に渡す（利用者は偽れない）。既定ではこれが接続元。
