@@ -360,6 +360,9 @@ function AssignmentsModal({ user, onClose, onDone }: { user: User; onClose: () =
             variant="embedded"
             items={scopes}
             trackBy={(s) => `${s.serverId}:${s.hostgroupId}`}
+            // the remove button stays in view when the dialog is narrower than the table
+            stickyColumns={{ first: 0, last: 1 }}
+            wrapLines
             empty={<Box color="text-body-secondary">{t('user.assignments.noGroups')}</Box>}
             columnDefinitions={[
               { id: 'server', header: t('field.server'), cell: (s) => serverName(s.serverId) },
