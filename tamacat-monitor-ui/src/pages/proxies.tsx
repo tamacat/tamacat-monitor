@@ -162,7 +162,11 @@ function ProxyDetailPage({ serverId, proxyId }: { serverId: number; proxyId: num
 
 function ProxiesPage() {
   const { servers, loading: serversLoading } = useServers((s) => s.admin);
-  const [selected, setSelected] = useState<number[]>([]);
+  // ?server= preselects that server (only fetched on Fetch, like the other lists)
+  const [selected, setSelected] = useState<number[]>(() => {
+    const s = Number(new URLSearchParams(window.location.search).get('server'));
+    return Number.isInteger(s) && s > 0 ? [s] : [];
+  });
   const [text, setText] = useState('');
   const [mode, setMode] = useState<string>('');
   const [rows, setRows] = useState<WithServer<Proxy>[]>([]);
@@ -172,6 +176,13 @@ function ProxiesPage() {
   const [loading, setLoading] = useState(false);
   const [flash, push] = useFlash();
   const versionOf = (serverId: number) => servers.find((s) => s.serverId === serverId)?.zabbixVersion;
+
+  // a server the user does not administer (or that does not exist) falls back to "All servers"
+  useEffect(() => {
+    if (!serversLoading && selected.some((id) => !servers.some((s) => s.serverId === id))) {
+      setSelected(selected.filter((id) => servers.some((s) => s.serverId === id)));
+    }
+  }, [servers, serversLoading]);
 
   const search = async () => {
     setLoading(true);
