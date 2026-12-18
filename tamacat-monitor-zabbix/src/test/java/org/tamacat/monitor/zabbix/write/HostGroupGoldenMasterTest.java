@@ -169,6 +169,38 @@ class HostGroupGoldenMasterTest {
 		return id;
 	}
 
+	/** Map elements refer to groups without a foreign key, so deleting the group would leave a broken element. */
+	@ParameterizedTest
+	@MethodSource("servers")
+	void groupsOnMapsAreNotDeleted(String v, ZabbixVersion version) {
+		withDb(v, db -> {
+			ZabbixApiClient api = api(v, version);
+			HostGroupWriter writer = new HostGroupWriter();
+			String name = "tmon-gm/map-" + UUID.randomUUID().toString().substring(0, 8);
+			long id = write(db, version, ctx -> writer.create(ctx, name));
+			long icon = db.queryOne(PreparedSql.of("select min(imageid) from images where imagetype = 1"), r -> r.getLong(1)).orElseThrow();
+			long map = ZabbixApiClient.firstId(api.call("map.create", Json.createObjectBuilder().add("name", name)
+					.add("width", 600).add("height", 400)
+					.add("selements", Json.createArrayBuilder().add(Json.createObjectBuilder().add("elementtype", 3)
+							.add("elements", Json.createArrayBuilder().add(Json.createObjectBuilder().add("groupid", String.valueOf(id))))
+							.add("iconid_off", String.valueOf(icon)))).build()), "sysmapids");
+			try {
+				ConflictException e = assertThrows(ConflictException.class, () -> write(db, version, ctx -> {
+					writer.delete(ctx, id, name);
+					return null;
+				}));
+				assertEquals("error.hostgroup.inMap", e.messageKey());
+			} finally {
+				api.call("map.delete", Json.createArrayBuilder().add(String.valueOf(map)).build());
+			}
+			write(db, version, ctx -> {
+				writer.delete(ctx, id, name);
+				return null;
+			});
+			return null;
+		});
+	}
+
 	@ParameterizedTest
 	@MethodSource("servers")
 	void unsafeOrStaleChangesAreRefused(String v, ZabbixVersion version) {
