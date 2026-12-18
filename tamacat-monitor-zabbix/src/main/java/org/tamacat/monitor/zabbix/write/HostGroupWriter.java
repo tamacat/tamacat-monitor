@@ -18,7 +18,8 @@ import org.tamacat.monitor.zabbix.ZabbixVersion;
  * <li>rename: {@code hstgrp.name} only (children are not renamed, as in hostgroup.update).</li>
  * <li>delete: only an empty, unreferenced, non-internal, non-discovered group. Groups with hosts or
  * referenced by actions, scripts, maintenances, correlations, discovery or host prototypes must be
- * deleted in the Zabbix frontend, which also updates those objects.</li>
+ * deleted in the Zabbix frontend, which also updates those objects. 7.0: the group is also removed from
+ * the host group sets no host uses any more, which stay when hosts are deleted or moved.</li>
  * </ul>
  */
 public final class HostGroupWriter {
@@ -71,6 +72,14 @@ public final class HostGroupWriter {
 				throw new ConflictException("error.hostgroup.inUse");
 			}
 		}
+		if (ctx.schema().version() != ZabbixVersion.V6_0) {
+			// sets left by deleted or moved hosts (references() refused sets with hosts). As CHostGroup::deleteForce,
+			// only the rows of this group: the sets themselves stay
+			for (long set : ctx.db().queryList(PreparedSql.of("select hgsetid from hgset_group where groupid = ? order by hgsetid", groupId),
+					r -> r.getLong(1))) {
+				ctx.delete("hgset_group", "hgsetid", set, Map.of("groupid", groupId));
+			}
+		}
 		ctx.delete("hstgrp", "groupid", groupId, Map.of("name", expectedName));
 	}
 
@@ -89,7 +98,8 @@ public final class HostGroupWriter {
 				// action conditions "host group = x" (conditiontype 0) store the id as text
 				"select count(*) from conditions where conditiontype = 0 and value = ?"));
 		if (v != ZabbixVersion.V6_0) {
-			list.add("select count(*) from hgset_group where groupid = ?");
+			// only sets that hosts use: unused ones do not keep the group (see delete)
+			list.add("select count(*) from hgset_group gg join host_hgset hh on hh.hgsetid = gg.hgsetid where gg.groupid = ?");
 		}
 		return list.toArray(String[]::new);
 	}

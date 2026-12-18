@@ -115,6 +115,60 @@ class HostGroupGoldenMasterTest {
 		});
 	}
 
+	/** A group whose hosts were deleted: 7.0 keeps its unused host group sets, which must not block the delete. */
+	@ParameterizedTest
+	@MethodSource("servers")
+	void deletingAnEmptiedGroupEqualsTheZabbixApi(String v, ZabbixVersion version) {
+		withDb(v, db -> {
+			ZabbixApiClient api = api(v, version);
+			GoldenMaster gm = new GoldenMaster(db);
+			HostGroupWriter writer = new HostGroupWriter();
+			String name = "tmon-gm/emptied-" + UUID.randomUUID().toString().substring(0, 8);
+			List<Long> sets = new java.util.ArrayList<>();
+			try {
+				long g1 = emptiedGroup(api, db, version, writer, name, sets);
+				var byApi = gm.capture(() -> api.call("hostgroup.delete", Json.createArrayBuilder().add(String.valueOf(g1)).build()));
+				long g2 = emptiedGroup(api, db, version, writer, name, sets);
+				var byWriter = gm.capture(() -> write(db, version, ctx -> {
+					writer.delete(ctx, g2, name);
+					return null;
+				}));
+				assertEquals(version == ZabbixVersion.V6_0 ? Set.of("hstgrp") : Set.of("hstgrp", "hgset_group"),
+						GoldenMaster.tables(byApi), "API changes: " + byApi);
+				assertEquals(byApi, byWriter);
+			} finally {
+				for (long s : sets) {
+					db.update(PreparedSql.of("delete from hgset where hgsetid = ?", s)); // unused sets: permission rows cascade
+				}
+			}
+			return null;
+		});
+	}
+
+	/** A group that had two hosts (one also in "Linux servers"); while it has them the delete is refused. */
+	private static long emptiedGroup(ZabbixApiClient api, Database db, ZabbixVersion version, HostGroupWriter writer, String name,
+			List<Long> sets) {
+		long linux = db.queryOne(PreparedSql.of("select groupid from hstgrp where name = 'Linux servers'"), r -> r.getLong(1)).orElseThrow();
+		long id = ZabbixApiClient.firstId(api.call("hostgroup.create", Json.createObjectBuilder().add("name", name).build()), "groupids");
+		var hosts = Json.createArrayBuilder();
+		for (List<Long> groups : List.of(List.of(id), List.of(id, linux))) {
+			var gs = Json.createArrayBuilder();
+			groups.forEach(g -> gs.add(Json.createObjectBuilder().add("groupid", String.valueOf(g))));
+			hosts.add(String.valueOf(ZabbixApiClient.firstId(api.call("host.create", Json.createObjectBuilder()
+					.add("host", name.replace('/', '-') + "-" + groups.size()).add("groups", gs).build()), "hostids")));
+		}
+		ConflictException e = assertThrows(ConflictException.class, () -> write(db, version, ctx -> {
+			writer.delete(ctx, id, name);
+			return null;
+		}));
+		assertEquals("error.hostgroup.inUse", e.messageKey());
+		if (version != ZabbixVersion.V6_0) {
+			sets.addAll(db.queryList(PreparedSql.of("select hgsetid from hgset_group where groupid = ?", id), r -> r.getLong(1)));
+		}
+		api.call("host.delete", hosts.build());
+		return id;
+	}
+
 	@ParameterizedTest
 	@MethodSource("servers")
 	void unsafeOrStaleChangesAreRefused(String v, ZabbixVersion version) {
