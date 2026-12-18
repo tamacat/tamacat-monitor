@@ -17,7 +17,7 @@ import org.tamacat.monitor.zabbix.ZabbixVersion;
  * uuid; id from {@code ids}.</li>
  * <li>rename: {@code hstgrp.name} only (children are not renamed, as in hostgroup.update).</li>
  * <li>delete: only an empty, unreferenced, non-internal, non-discovered group. Groups with hosts or
- * referenced by actions, scripts, maintenances, correlations, discovery or host prototypes must be
+ * referenced by actions, scripts, maintenances, correlations, discovery, host prototypes or maps must be
  * deleted in the Zabbix frontend, which also updates those objects. 7.0: the group is also removed from
  * the host group sets no host uses any more, which stay when hosts are deleted or moved.</li>
  * </ul>
@@ -71,6 +71,11 @@ public final class HostGroupWriter {
 			if (ctx.db().queryOne(PreparedSql.of(check, id), r -> r.getInt(1)).orElse(0) > 0) {
 				throw new ConflictException("error.hostgroup.inUse");
 			}
+		}
+		// no foreign key: the element would stay on the map without its group (the Zabbix API deletes it)
+		if (ctx.db().queryOne(PreparedSql.of("select count(*) from sysmaps_elements where elementtype = 3 and elementid = ?", groupId),
+				r -> r.getInt(1)).orElse(0) > 0) {
+			throw new ConflictException("error.hostgroup.inMap");
 		}
 		if (ctx.schema().version() != ZabbixVersion.V6_0) {
 			// sets left by deleted or moved hosts (references() refused sets with hosts). As CHostGroup::deleteForce,
