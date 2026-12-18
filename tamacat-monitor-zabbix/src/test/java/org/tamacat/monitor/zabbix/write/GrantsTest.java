@@ -114,6 +114,11 @@ class GrantsTest {
 				hosts.delete(ctx, hostId, host);
 				return null;
 			});
+			// the group the host was in (7.0: also its rows in the sets the host left behind)
+			write(db, version, ctx -> {
+				writer.delete(ctx, other, name + "-other");
+				return null;
+			});
 			cleanup[0] = () -> ZabbixDatabases.withSingleConnection(url, "root",
 					System.getenv().getOrDefault("TMON_IT_ROOT_PASSWORD", "zabbix-root"), root -> {
 						root.update(PreparedSql.of("delete from actions where actionid = ?", actionId));
@@ -142,6 +147,9 @@ class GrantsTest {
 			assertThrows(DaoException.class, () -> db.update(PreparedSql.of("update config set work_period = work_period where 1=0")));
 			assertThrows(DaoException.class, () -> db.update(PreparedSql.of("delete from housekeeper where 1=0")));
 			assertThrows(DaoException.class, () -> db.update(PreparedSql.of("update media_type set name = name where 1=0")));
+			if (version != ZabbixVersion.V6_0) {
+				assertThrows(DaoException.class, () -> db.update(PreparedSql.of("delete from hgset where 1=0")));
+			}
 			return null;
 		});
 		cleanup[0].run();
