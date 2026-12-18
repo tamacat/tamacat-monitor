@@ -1,0 +1,326 @@
+/*
+ * Design tokens and base styles of the shared components. System fonts only, no inline styles (CSP).
+ * <html data-theme="light | dark" data-density="standard | compact | dense">
+ */
+:root {
+  color-scheme: light;
+  --font: system-ui, -apple-system, 'Segoe UI', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'BIZ UDGothic', monospace;
+  --fs: 13px;
+  --fs-s: 12px;
+  --fs-l: 15px;
+  --fs-xl: 19px;
+  --pad: 5px;
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --sidebar: #16263d;
+  --sidebar-fg: #c9d4e3;
+  --sidebar-dim: #8fa0b8;
+  --sidebar-active: #24406a;
+  --border: #dde2e9;
+  --border-strong: #c3cbd6;
+  --fg: #1b2330;
+  --fg-2: #4a5566;
+  --fg-3: #667085;
+  --accent: #1f5fae;
+  --accent-bg: #e6effb;
+  --accent-fg: #ffffff;
+
+  --ok: #1d7a55;
+  --ok-bg: #e3f4ec;
+  --warn: #9a5b00;
+  --warn-bg: #fdf1dc;
+  --bad: #b42318;
+  --bad-bg: #fde8e6;
+  --info: #3b5b85;
+  --info-bg: #e8eef6;
+  --muted-bg: #eceff3;
+
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
+  --radius: 8px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-pop: 0 8px 28px rgb(16 24 40 / 18%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #11151c;
+  --surface: #181d26;
+  --surface-2: #1f2531;
+  --sidebar: #0c1119;
+  --sidebar-fg: #c0cad9;
+  --sidebar-dim: #7d8ba1;
+  --sidebar-active: #1d3150;
+  --border: #2a3140;
+  --border-strong: #3a4354;
+  --fg: #e3e8ef;
+  --fg-2: #aab4c3;
+  --fg-3: #8a95a6;
+  --accent: #5d9be6;
+  --accent-bg: #1b2d47;
+  --accent-fg: #0c1119;
+
+  --ok: #4cc18f;
+  --ok-bg: #14301f;
+  --warn: #e0a347;
+  --warn-bg: #33270f;
+  --bad: #f0766b;
+  --bad-bg: #3a1714;
+  --info: #8fb0d9;
+  --info-bg: #1a2638;
+  --muted-bg: #242a35;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-pop: 0 8px 28px rgb(0 0 0 / 55%);
+}
+
+:root[data-density='standard'] {
+  --fs: 14px;
+  --fs-s: 13px;
+  --fs-l: 16px;
+  --fs-xl: 20px;
+  --pad: 7px;
+}
+:root[data-density='dense'] {
+  --fs: 12px;
+  --fs-s: 11px;
+  --fs-l: 14px;
+  --fs-xl: 17px;
+  --pad: 3px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--fs) / 1.5 var(--font);
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.3;
+}
+h1 {
+  font-size: var(--fs-xl);
+}
+h2 {
+  font-size: var(--fs-l);
+}
+h3 {
+  font-size: var(--fs);
+}
+a {
+  color: var(--accent);
+}
+code {
+  font-family: var(--mono);
+  font-size: var(--fs-s);
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  padding: var(--pad) 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  text-decoration: none;
+}
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--surface-2);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+button.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--surface);
+}
+button.danger:hover:not(:disabled) {
+  background: var(--bad);
+  filter: brightness(1.08);
+}
+a.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+a.button.primary:hover {
+  filter: brightness(1.08);
+}
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+}
+button.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+button.icon {
+  padding: var(--pad);
+}
+
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  font: inherit;
+  line-height: 1.4;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: var(--pad) 8px;
+}
+input::placeholder {
+  color: var(--fg-3);
+  opacity: 1;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+label.field,
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.field > span:first-child {
+  font-weight: 600;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.narrow {
+  max-width: 560px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.spread {
+  justify-content: space-between;
+}
+.grid-2,
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px 16px;
+}
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+/* names and values of one object: <dl class="facts"><div><dt/><dd/></div>... */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.facts dt {
+  font-size: var(--fs-s);
+  color: var(--fg-3);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 8px;
+  border-radius: 6px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+.chip button {
+  padding: 2px 4px;
+  color: inherit;
+}
+.muted {
+  color: var(--fg-3);
+}
+.small {
+  font-size: var(--fs-s);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
