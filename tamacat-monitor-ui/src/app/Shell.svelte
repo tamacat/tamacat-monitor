@@ -134,6 +134,7 @@
     overflow: auto;
     background: var(--sidebar);
     color: var(--sidebar-fg);
+    border-right: 1px solid var(--border);
   }
   aside a {
     color: inherit;
@@ -147,7 +148,7 @@
     padding: 12px 18px;
     font-size: var(--fs-l);
     font-weight: 650;
-    color: #fff;
+    color: var(--sidebar-strong);
   }
   aside nav {
     flex: 1 0 auto;
@@ -157,14 +158,14 @@
   }
   aside nav a {
     padding: var(--pad) 10px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
   }
   aside nav a:hover {
-    background: rgb(255 255 255 / 7%);
+    background: var(--sidebar-hover);
   }
   aside nav a[aria-current] {
     background: var(--sidebar-active);
-    color: #fff;
+    color: var(--sidebar-strong);
     font-weight: 600;
   }
   aside h2 {
