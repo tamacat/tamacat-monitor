@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import { versionText, versionTone, type Proxy } from './proxy-api.ts';
 
   let { p }: { p: Proxy } = $props();

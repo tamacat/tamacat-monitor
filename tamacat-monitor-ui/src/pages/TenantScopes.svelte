@@ -4,7 +4,7 @@
   import { t } from '../lib/boot';
   import FormAlert from '../app/FormAlert.svelte';
   import GroupScopes from '../app/GroupScopes.svelte';
-  import Modal from '../ui/Modal.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
   import { ZABBIX, ZABBIX_HOSTGROUP, type SourceType, type TenantDetail, type TenantScope } from './tenant-api.ts';
 
   /** The host groups a tenant sees. */

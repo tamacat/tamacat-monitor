@@ -4,12 +4,12 @@
   import { hostHref } from '../lib/zabbix';
   import { useServers } from '../app/servers.svelte.ts';
   import Shell from '../app/Shell.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Section from '../ui/Section.svelte';
-  import SimpleTable from '../ui/SimpleTable.svelte';
-  import Spinner from '../ui/Spinner.svelte';
-  import Status from '../ui/Status.svelte';
-  import type { Column } from '../ui/table.ts';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import SimpleTable from '@tamacat/svelte-ui/SimpleTable.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { lastSeen, type Proxy } from './proxy-api.ts';
   import ProxyState from './ProxyState.svelte';
   import ProxyVersion from './ProxyVersion.svelte';

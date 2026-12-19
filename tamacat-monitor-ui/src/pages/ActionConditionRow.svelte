@@ -3,8 +3,8 @@
   import { t } from '../lib/boot';
   import { label, searchHostGroups, searchHosts, SEVERITIES } from '../lib/zabbix';
   import type { Names } from '../app/names.svelte.ts';
-  import Icon from '../ui/Icon.svelte';
-  import RemoteSelect from '../ui/RemoteSelect.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import RemoteSelect from '@tamacat/svelte-ui/RemoteSelect.svelte';
   import { CONDITION, CONDITION_OPERATORS, newCondition, type ActionCondition } from './action-api.ts';
 
   let { serverId, value = $bindable(), n, names, onremove }: {

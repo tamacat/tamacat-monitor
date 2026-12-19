@@ -18,8 +18,8 @@
   import type { Snippet } from 'svelte';
   import { ApiError, errorText } from '../lib/api';
   import { t } from '../lib/boot';
-  import Alert from '../ui/Alert.svelte';
-  import Modal from '../ui/Modal.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
 
   /**
    * A change to a Zabbix DB in two steps: the preview (a dry run, rolled back) shows the rows that will be

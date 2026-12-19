@@ -3,7 +3,7 @@
 import * as esbuild from 'esbuild';
 import { rmSync, writeFileSync } from 'node:fs';
 
-import { sveltePlugin } from './svelte-plugin.mjs';
+import { sveltePlugin } from '@tamacat/svelte-ui/esbuild-plugin';
 
 const pages = ['login', 'home', 'account', 'users', 'servers', 'problems', 'hosts', 'hostgroups', 'items', 'alerts', 'actions', 'server', 'latest', 'history', 'proxies', 'tenants'];
 rmSync('dist', { recursive: true, force: true });

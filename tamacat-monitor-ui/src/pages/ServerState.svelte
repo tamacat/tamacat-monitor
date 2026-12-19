@@ -1,6 +1,6 @@
 <script lang="ts">
   import { formatDateTime, t } from '../lib/boot';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import type { ServerCard } from './dashboard-api.ts';
 
   /** Whether a server answered, with the time of the figures when they are old. */

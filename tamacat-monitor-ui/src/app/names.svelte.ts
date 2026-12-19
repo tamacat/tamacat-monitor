@@ -1,4 +1,4 @@
-import type { Choice } from '../ui/SearchList.svelte';
+import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
 
 /** Names of chosen ids (hosts, users, ...): read once for the ids given, then added as the user chooses. */
 export class Names {

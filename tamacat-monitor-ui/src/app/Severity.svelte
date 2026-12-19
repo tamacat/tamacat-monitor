@@ -1,6 +1,6 @@
 <script lang="ts">
   import { severityLabel } from '../lib/zabbix';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
 
   /** Severity of a problem; {@code count}: the number of problems with it. */
   let { value, count }: { value: number; count?: number } = $props();

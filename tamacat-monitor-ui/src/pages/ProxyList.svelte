@@ -8,11 +8,11 @@
   import ServerErrors from '../app/ServerErrors.svelte';
   import ServerMultiSelect from '../app/ServerMultiSelect.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import Section from '../ui/Section.svelte';
-  import SimpleTable from '../ui/SimpleTable.svelte';
-  import Status from '../ui/Status.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import SimpleTable from '@tamacat/svelte-ui/SimpleTable.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { lastSeen, versionText, type Proxy, type ProxyGroup } from './proxy-api.ts';
   import ProxyState from './ProxyState.svelte';
   import ProxyVersion from './ProxyVersion.svelte';

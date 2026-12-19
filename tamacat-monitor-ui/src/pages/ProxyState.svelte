@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
 
   /** Zabbix 6.0 does not store the state: it is estimated, marked with "*". */
   let { value, zabbixVersion }: { value: number; zabbixVersion?: string } = $props();

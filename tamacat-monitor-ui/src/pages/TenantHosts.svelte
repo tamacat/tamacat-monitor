@@ -4,8 +4,8 @@
   import type { MultiList } from '../app/multi.svelte.ts';
   import ReloadButton from '../app/ReloadButton.svelte';
   import ServerErrors from '../app/ServerErrors.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import type { Host } from './host-api.ts';
   import HostStatus from './HostStatus.svelte';
 

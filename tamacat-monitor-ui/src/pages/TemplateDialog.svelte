@@ -3,10 +3,10 @@
   import { t } from '../lib/boot';
   import { query } from '../lib/zabbix';
   import WriteDialog, { type WriteResponse } from '../app/WriteDialog.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
-  import RemoteSelect from '../ui/RemoteSelect.svelte';
-  import type { Choice } from '../ui/SearchList.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import RemoteSelect from '@tamacat/svelte-ui/RemoteSelect.svelte';
+  import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
   import type { Host } from './host-api.ts';
 
   /**

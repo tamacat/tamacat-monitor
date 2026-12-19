@@ -7,8 +7,8 @@
   import { useServers } from '../app/servers.svelte.ts';
   import ServerSelect from '../app/ServerSelect.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { statusText, type Action } from './action-api.ts';
   import ActionDialogs from './ActionDialogs.svelte';
   import ActionStatus from './ActionStatus.svelte';

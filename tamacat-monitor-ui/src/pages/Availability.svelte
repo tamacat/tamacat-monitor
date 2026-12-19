@@ -1,6 +1,6 @@
 <script lang="ts">
   import { label } from '../lib/zabbix';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
 
   let { value }: { value: number | undefined } = $props();
 </script>

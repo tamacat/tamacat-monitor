@@ -5,12 +5,12 @@
   import ConfirmDialog from '../app/ConfirmDialog.svelte';
   import { flash, flashNextPage } from '../app/flash.svelte.ts';
   import Shell from '../app/Shell.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Badge from '../ui/Badge.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import Menu from '../ui/Menu.svelte';
-  import Section from '../ui/Section.svelte';
-  import Spinner from '../ui/Spinner.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Badge from '@tamacat/svelte-ui/Badge.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import Menu from '@tamacat/svelte-ui/Menu.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
   import { checkText, modeText, savedMessage } from './server-api.ts';
   import ServerCheck from './ServerCheck.svelte';
   import ServerForm from './ServerForm.svelte';

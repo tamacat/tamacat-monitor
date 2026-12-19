@@ -7,9 +7,9 @@
   import ServerMultiSelect from '../app/ServerMultiSelect.svelte';
   import Severity from '../app/Severity.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import Status from '../ui/Status.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import type { Problem } from './dashboard-api.ts';
 
   type Listed = Problem & { suppressed: boolean };

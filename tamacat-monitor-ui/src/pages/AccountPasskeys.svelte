@@ -3,11 +3,11 @@
   import { formatDateTime, t } from '../lib/boot';
   import { passkeysSupported } from '../lib/webauthn';
   import { flash } from '../app/flash.svelte.ts';
-  import Alert from '../ui/Alert.svelte';
-  import Section from '../ui/Section.svelte';
-  import SimpleTable from '../ui/SimpleTable.svelte';
-  import Spinner from '../ui/Spinner.svelte';
-  import type { Column } from '../ui/table.ts';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import SimpleTable from '@tamacat/svelte-ui/SimpleTable.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import PasskeyDialog, { type Passkey, type PasskeyAction } from './PasskeyDialog.svelte';
 
   /**

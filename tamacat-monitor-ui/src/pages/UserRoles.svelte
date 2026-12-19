@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/boot';
   import type { User } from '../lib/types';
-  import Badge from '../ui/Badge.svelte';
+  import Badge from '@tamacat/svelte-ui/Badge.svelte';
 
   let { user }: { user: Pick<User, 'roles'> } = $props();
 </script>

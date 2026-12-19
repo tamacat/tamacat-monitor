@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/boot';
   import type { ZabbixServer } from '../lib/types';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import { checkText } from './server-api.ts';
 
   /** Whether the server answered the last connection check. */

@@ -3,9 +3,9 @@
 
   import { api, errorText } from '../lib/api';
   import { boot, hasRole, t, url } from '../lib/boot';
-  import Alert from '../ui/Alert.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import Menu from '../ui/Menu.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import Menu from '@tamacat/svelte-ui/Menu.svelte';
   import DisplaySettings from './DisplaySettings.svelte';
   import { dismiss, flash, flashes } from './flash.svelte.ts';
 

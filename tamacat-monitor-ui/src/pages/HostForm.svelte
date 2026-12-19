@@ -3,8 +3,8 @@
   import { t } from '../lib/boot';
   import { searchHostGroups } from '../lib/zabbix';
   import TagEditor from '../app/TagEditor.svelte';
-  import Field from '../ui/Field.svelte';
-  import RemoteMultiSelect from '../ui/RemoteMultiSelect.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import RemoteMultiSelect from '@tamacat/svelte-ui/RemoteMultiSelect.svelte';
   import type { HostInput } from './host-api.ts';
 
   /** Fields of a host. Host groups are those the user may use on the server. */

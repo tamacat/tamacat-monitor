@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Modal from '../ui/Modal.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
   import { loadDisplay, MODES, saveDisplay, THEMES } from './display.ts';
 
   let { onclose }: { onclose: () => void } = $props();

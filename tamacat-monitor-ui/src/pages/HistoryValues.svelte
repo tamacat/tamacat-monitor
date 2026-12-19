@@ -5,11 +5,11 @@
   import { formatDateTime, t } from '../lib/boot';
   import { formatValue, isNumeric, logSeverityLabel, withItems, type ItemRef } from '../lib/values';
   import FetchBar from '../app/FetchBar.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import { DAY, toInstants, type Period } from '../ui/range.ts';
-  import type { Column } from '../ui/table.ts';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import { DAY, toInstants, type Period } from '@tamacat/svelte-ui/range';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { downloadCsv, itemLabel, MAX_VALUE_DAYS, problemText, type HistoryRow } from './history-api.ts';
 
   let { serverId, items, period, multiHost }: { serverId: number; items: ItemRef[]; period: Period; multiHost: boolean } = $props();

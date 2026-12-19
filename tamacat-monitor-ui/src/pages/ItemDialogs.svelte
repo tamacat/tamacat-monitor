@@ -6,7 +6,7 @@
   import { useServers, writableServers } from '../app/servers.svelte.ts';
   import ServerSelect from '../app/ServerSelect.svelte';
   import WriteDialog, { type WriteResponse } from '../app/WriteDialog.svelte';
-  import Field from '../ui/Field.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
   import { emptyItem, itemBody, itemInput, type ItemChange } from './item-api.ts';
   import ItemForm from './ItemForm.svelte';
 

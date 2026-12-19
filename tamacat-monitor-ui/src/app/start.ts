@@ -1,13 +1,15 @@
 import { mount, type Component } from 'svelte';
 
-import '../ui/tokens.css';
+import '@tamacat/svelte-ui/tokens.css';
 
 import { t } from '../lib/boot';
-import { setLabels } from '../ui/labels.ts';
+import { setLabels } from '@tamacat/svelte-ui/labels';
+import { setStorePrefix } from '@tamacat/svelte-ui/table';
 import { applyDisplay } from './display.ts';
 
 /** Passes the application's messages to the shared components and shows the page. */
 export function start(page: Component): void {
+  setStorePrefix('tmon.');
   setLabels({
     close: t('ui.close'),
     cancel: t('action.cancel'),

@@ -9,11 +9,11 @@
   import ServerErrors from '../app/ServerErrors.svelte';
   import ServerSelect from '../app/ServerSelect.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import RemoteSelect from '../ui/RemoteSelect.svelte';
-  import type { Choice } from '../ui/SearchList.svelte';
-  import Status from '../ui/Status.svelte';
-  import { readStore, writeStore, type Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import RemoteSelect from '@tamacat/svelte-ui/RemoteSelect.svelte';
+  import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import { readStore, writeStore, type Column } from '@tamacat/svelte-ui/table';
 
   interface Latest {
     itemId: number;
@@ -32,7 +32,7 @@
     prevValue: string | null;
   }
 
-  const REFRESH_KEY = 'tmon.latest.refresh';
+  const REFRESH_KEY = 'latest.refresh';
 
   // ?server= with &host= or &group= : links from other pages
   const params = new URLSearchParams(window.location.search);

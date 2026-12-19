@@ -1,4 +1,4 @@
-import type { Choice } from '../ui/SearchList.svelte';
+import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
 
 export interface HostInterface {
   type: number;

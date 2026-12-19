@@ -17,8 +17,8 @@
   import { createPasskey } from '../lib/webauthn';
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Modal from '../ui/Modal.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
 
   /** Adds, renames or deletes a passkey; adding and deleting ask for the password. */
   let { action, onclose, ondone }: { action: PasskeyAction; onclose: () => void; ondone: (message: string) => void } = $props();

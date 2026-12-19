@@ -8,8 +8,8 @@
   import ServerMultiSelect from '../app/ServerMultiSelect.svelte';
   import { useServers } from '../app/servers.svelte.ts';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { groupServers, type HostGroup } from './group-api.ts';
   import HostGroupDialogs from './HostGroupDialogs.svelte';
 

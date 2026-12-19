@@ -5,8 +5,8 @@
   import ReloadButton from '../app/ReloadButton.svelte';
   import ServerErrors from '../app/ServerErrors.svelte';
   import Severity from '../app/Severity.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import type { Problem } from './dashboard-api.ts';
 
   /** Problems read with the ranges of a tenant. */

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Alert from '../ui/Alert.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
 
   /** Servers that did not answer, and those whose rows reached the limit (more may exist). */
   let { failed = [], truncated, limit }: { failed?: { serverName: string; error: string }[]; truncated: string[]; limit: number } = $props();

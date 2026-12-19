@@ -5,12 +5,12 @@
   import ReloadButton from '../app/ReloadButton.svelte';
   import Severity from '../app/Severity.svelte';
   import Shell from '../app/Shell.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Section from '../ui/Section.svelte';
-  import SimpleTable from '../ui/SimpleTable.svelte';
-  import Spinner from '../ui/Spinner.svelte';
-  import Status from '../ui/Status.svelte';
-  import type { Column } from '../ui/table.ts';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import SimpleTable from '@tamacat/svelte-ui/SimpleTable.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import type { Problem, ServerCard } from './dashboard-api.ts';
   import Figures from './Figures.svelte';
   import ServerState from './ServerState.svelte';
