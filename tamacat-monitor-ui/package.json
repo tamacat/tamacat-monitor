@@ -5,8 +5,9 @@
   "description": "Cloudscape page bundles for tamacat-monitor",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && node build.mjs"
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
+    "test": "node --test test/*.test.ts",
+    "build": "npm run typecheck && npm test && node build.mjs"
   },
   "dependencies": {
     "@cloudscape-design/collection-hooks": "1.0.113",
@@ -17,9 +18,12 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2"
+    "svelte": "5.61.1",
+    "svelte-check": "4.8.1",
+    "typescript": "7.1.2"
   }
 }

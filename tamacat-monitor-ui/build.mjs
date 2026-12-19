@@ -3,6 +3,8 @@
 import * as esbuild from 'esbuild';
 import { rmSync, writeFileSync } from 'node:fs';
 
+import { sveltePlugin } from './svelte-plugin.mjs';
+
 const pages = ['login', 'home', 'account', 'users', 'servers', 'problems', 'hosts', 'hostgroups', 'items', 'alerts', 'actions', 'server', 'latest', 'history', 'proxies', 'tenants'];
 rmSync('dist', { recursive: true, force: true });
 
@@ -25,3 +27,23 @@ const result = await esbuild.build({
   logLevel: 'info',
 });
 writeFileSync('dist/meta.json', JSON.stringify(result.metafile));
+
+// Pages migrated to Svelte: shown with ?ui=svelte (SVELTE_PAGES of PageServlet), in a directory of their own.
+const migrated = ['home', 'problems', 'hosts', 'hostgroups', 'items', 'latest', 'history', 'alerts', 'proxies', 'server', 'actions', 'servers', 'users', 'tenants', 'account', 'login'];
+const svelte = await esbuild.build({
+  entryPoints: Object.fromEntries(migrated.map((p) => [p, `src/svelte/pages/${p}.ts`])),
+  outdir: 'dist/static/js/svelte',
+  bundle: true,
+  splitting: true,
+  format: 'esm',
+  target: ['es2022'],
+  conditions: ['svelte', 'browser', 'production'],
+  minify: true,
+  sourcemap: false,
+  legalComments: 'linked',
+  chunkNames: 'chunks/[name]-[hash]',
+  plugins: [sveltePlugin()],
+  metafile: true,
+  logLevel: 'info',
+});
+writeFileSync('dist/meta-svelte.json', JSON.stringify(svelte.metafile));
