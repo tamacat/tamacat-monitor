@@ -39,7 +39,7 @@ tamacat-monitor — 複数バージョンの Zabbix サーバーを統合管理�
 | 言語 | Java 25 | 仮想スレッド、record、sealed を活用 |
 | Web/AP | tamacat-httpd 1.7（1.7.0-b20261120）+ Tomcat Embedded 11.0.29 | Jakarta Servlet 6.1 / JSP 4.0。WAR を `webapps/` に配置 |
 | View | JSP + JSTL（Jakarta Standard Tag Library） | 画面シェル、認証、i18n 初期化 |
-| UI | Cloudscape Design System（React） | 画面ごとの小さなバンドル（アイランド）を JSP に埋め込む |
+| UI | Svelte 5 + 自作の UI 部品 | 画面ごとの小さなバンドルを JSP に埋め込む。UI ライブラリは使わない |
 | JSON | Jakarta JSON-P（Eclipse Parsson） | 依存なしの小規模実装 |
 | DB アクセス | tamacat-dao 2.0 改良版（本リポジトリに取り込み） | bind 専用、MySQL / PostgreSQL 方言 |
 | コネクションプール | 独自実装（`tamacat-monitor-dao` 内） | Tomcat に依存しない（3.2 参照） |
@@ -55,7 +55,7 @@ tamacat-monitor — 複数バージョンの Zabbix サーバーを統合管理�
 ## 3. 全体アーキテクチャ
 
 ```
-[Browser]  Cloudscape (React islands) + JSP
+[Browser]  Svelte (1 bundle per page) + JSP
     │ HTTPS
 [tamacat-httpd 1.7 + Tomcat 11 Embed]   ※同一プロセス
     └ monitor.war
@@ -77,7 +77,7 @@ tamacat-monitor — 複数バージョンの Zabbix サーバーを統合管理�
 | `tamacat-monitor-core` | ドメインモデル（record）、サービス、権限モデル、統合管理 DB リポジトリ |
 | `tamacat-monitor-zabbix` | Zabbix DB アクセス（バージョン差吸収、Reader / Writer、ID 採番）、サーバー登録。`tamacat-monitor-core` に依存 |
 | `tamacat-monitor-admin` | Servlet / JSP / Filter / JSON API。WAR を生成 |
-| `tamacat-monitor-ui` | Cloudscape React バンドル（npm / esbuild、TypeScript で型チェック）。`dist/static` を WAR に同梱。`mvn -Dskip.ui` で npm を省略 |
+| `tamacat-monitor-ui` | Svelte の画面バンドル（npm / esbuild、`svelte-check` で型チェック、`node --test` で UI 部品のロジックをテスト）。`dist/static` を WAR に同梱。`mvn -Dskip.ui` で npm を省略 |
 | `docker/` | tamacat-httpd イメージ、統合 DB、検証用 Zabbix 6.0 / 7.0 の compose |
 
 **Tomcat への非依存**: `tamacat-monitor-dao` / `tamacat-monitor-core` / `tamacat-monitor-zabbix` は Tomcat にも Servlet API にも依存しない。`tamacat-monitor-admin` も Jakarta Servlet / JSP / JSTL の標準 API（`provided` スコープ）だけを使い、Tomcat 固有のクラスは参照しない。
@@ -220,7 +220,7 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 ## 6. 認証・認可・セキュリティ
 
 ### 6.1 認証
-- ログイン画面（Cloudscape）から `POST /api/login`。セッションはサーバー側に状態を持たない署名付きトークン（後述「セッション」）。
+- ログイン画面から `POST /api/login`。セッションはサーバー側に状態を持たない署名付きトークン（後述「セッション」）。
 - パスワード：PBKDF2-HMAC-SHA256、既定 600,000 回（JDK 標準、設定可能）。反復回数を上げたら次回ログイン時に再ハッシュする。
 - 存在しないユーザーやロック中でも同じ時間をかけて検証し、エラー文言も 1 種類にする（ユーザーの存在を推測させない）。
 - 2 段階認証（T-602、任意設定）：TOTP（RFC 6238、HMAC-SHA1・6 桁・30 秒・前後 1 ステップ）。秘密鍵は `users.mfa_secret` に AES-256-GCM（付加データ `mfa:<user_id>`）で保存し、最後に受け付けたステップ（`mfa_last_step`）より後のコードだけを受け付ける（同じコードの再利用不可）。リカバリーコードは 10 個（約 50 ビット）で SHA-256 だけを `user_recovery_codes` に保存し、1 回限り。ログインはパスワードが正しいと `TMONFLOW` に「コード待ち」だけを記録し（未認証のまま）、`POST /api/login/mfa` でコードが正しければ新しいセッショントークンを発行して認証済みにする。コード待ちは 5 分・5 回まで、誤りはアカウントの連続失敗に数える（ロック）。設定はアカウント画面（QR コードは画面内で生成し、外部に送らない）、解除はパスワードとコード、端末紛失時はシステム管理者がリセットする。
@@ -284,16 +284,20 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 ## 7. UI 設計
 
 - **JSP** が画面シェル（ヘッダ、ナビゲーション、認証状態、CSRF トークン、ロケール、初期データ）を描画する。
-- 各画面は **Cloudscape React のアイランド**（`tamacat-monitor-ui` で esbuild によりページ単位にバンドル）として JSP に埋め込む。
+- 各画面は **Svelte 5** で作り、`tamacat-monitor-ui` で esbuild によりページ単位にバンドルして JSP に埋め込む。UI ライブラリは使わず、ブラウザー標準の要素（`<dialog>`、`<select>` など）を基にした自作の部品を使う。ソースの構成：
+  - `src/ui`：共通の UI 部品。アプリに依存しない（文言は `labels.ts` で受け取る）。デザインの値（色・文字・間隔）は `tokens.css`。ほかのアプリでも使えるように別リポジトリへ切り出す予定
+  - `src/app`：画面の枠（ナビゲーション、メッセージ）と、複数の画面で使うアプリ固有の部品
+  - `src/pages`：画面。`<画面名>.ts` がバンドルの入口
+  - `src/lib`：API 呼び出し、初期データ、WebAuthn など画面に依存しない処理
 - データは Servlet の JSON API（`/api/...`）から取得する。
-- i18n：文言はサーバー側の `ResourceBundle`（`messages.properties`（英語）/ `messages_ja.properties`）に一本化し、ページの初期データとして画面に渡す。API のエラーもメッセージキーで返し、画面側で翻訳する。Cloudscape 部品自体の文言は `I18nProvider`（`ja` / `en`）。ロケールはユーザー設定 → `Accept-Language` の順で決める。英語と日本語のキーが一致していることをテストで確認する。
+- i18n：文言はサーバー側の `ResourceBundle`（`messages.properties`（英語）/ `messages_ja.properties`）に一本化し、ページの初期データとして画面に渡す。API のエラーもメッセージキーで返し、画面側で翻訳する。UI 部品の文言も同じメッセージから渡す（`app/start.ts`）。ロケールはユーザー設定 → `Accept-Language` の順で決める。英語と日本語のキーが一致していることをテストで確認する。
 - 画面：サインイン、ホーム（ダッシュボードは P3）、アカウント（言語、パスワード変更）、Zabbix サーバー（登録・接続テスト・状態確認）、ユーザー（作成・編集・パスワード再設定・ロック解除・担当サーバーと許可ホストグループの割り当て）。
-- 表示設定（ユーザーメニュー）：テーマ（コンパクト 13px・高密度 12px・標準 14px。既定はコンパクト）とモード（OS の設定 / ライト / ダーク）。ブラウザーの localStorage に保存する。テーマのトークンは CSP（`style-src 'self'`）がインラインの `<style>` を禁じるため、`generateThemeStylesheet` の結果を CSSOM（`adoptedStyleSheets`）で適用する。
-- 一覧（`DataTable`）：Cloudscape の「保存済みフィルター付きテーブル」に倣い、プロパティフィルター（値の候補、AND / OR）、保存済みフィルターセット、列の並べ替え、列幅の変更、ヘッダー固定、ページ分割、一覧の設定（行数・列の表示と順序・折り返し・縞模様・先頭列の固定）を持つ。サーバーから取得した行をブラウザーで絞り込む。取得条件（サーバー、期間、キーワード）はフィルターの上に置き、取得件数が上限に達したら知らせる。設定・列幅・フィルターセットは一覧ごとに localStorage に保存する。
+- 表示設定（ユーザーメニュー）：テーマ（コンパクト 13px・高密度 12px・標準 14px。既定はコンパクト）とモード（OS の設定 / ライト / ダーク）。ブラウザーの localStorage に保存する。`<html>` の `data-theme` / `data-density` で `tokens.css` の値を切り替える。CSP（`style-src 'self'`）がインラインのスタイルを禁じるため、テンプレートに `style="..."` は書かない（`style:` ディレクティブは CSSOM で設定されるので使える）。
+- 一覧（`DataTable`）：キーワードと列ごとのフィルター（値の候補、含む / 除く）、保存済みフィルター、列の並べ替え、列幅の変更、ヘッダー固定、ページ分割、一覧の設定（行数・列の表示と順序・折り返し・縞模様・先頭列の固定）を持つ。サーバーから取得した行をブラウザーで絞り込む。取得条件（サーバー、期間、キーワード）はフィルターの上に置き、取得件数が上限に達したら知らせる。設定・列幅・フィルターセットは一覧ごとに localStorage に保存する。
 - 件数が多くなるデータ（大規模環境で数万ホスト・数百万アイテム）：
   - ホスト・アイテム・最新データ・ホストグループ・プロキシ・アクションの一覧は、初回表示では取得しない。取得条件を入れて「取得」を押したとき、または他画面のリンクから絞り込み条件（`?group=`、`?host=`）付きで開いたときだけ取得する。障害（現在の障害）・アラート（直近 1 日）・管理系（ユーザー・Zabbix サーバー・テナント）の一覧は件数が限られるので初回に取得する。
   - サーバーの選択は既定で何も選ばない。複数サーバーの一覧は「すべてのサーバー」、1 台のサーバーの一覧（アイテム・最新データ・アクション）と作成ダイアログの書き込み先（ホスト・ホストグループ）は「サーバーを選択」から始める（URL の `?server=` があればそれを使う）。
-  - ホスト・ホストグループ・Zabbix のユーザー / ユーザーグループを選ぶ部品は全件を候補にしない。`RemoteSelect` / `RemoteMultiselect` が入力に応じてサーバーで検索し（先頭 50 件、超えたら絞り込みを促す）、既存の値の名前は ID で引く。テンプレートのリンクも同じ方式。
+  - ホスト・ホストグループ・Zabbix のユーザー / ユーザーグループを選ぶ部品は全件を候補にしない。`RemoteSelect` / `RemoteMultiSelect` が入力に応じてサーバーで検索し（先頭 50 件、超えたら絞り込みを促す）、既存の値の名前は ID で引く。テンプレートのリンクも同じ方式。
 - 詳細画面：ホスト・アイテム・アクション・ホストグループ・ユーザー・Zabbix サーバーは、一覧の名前のリンクから詳細画面（`/hosts?server=&id=`、`/users?id=` など、同じページバンドル）へ移り、パンくずリストで一覧に戻る。作成後（ユーザー・サーバー）は新しい詳細画面へ、削除後は一覧へ移り、結果を表示する。
 - 操作ボタン：1 件への操作は詳細画面で行い、一覧では行を選択させない（一覧のヘッダーは作成ボタンだけ）。詳細画面のヘッダーは主ボタン（編集）と、その他の操作をまとめた「操作」ドロップダウン。複数行への一括操作を加えるときだけ、一覧にチェックボックスの選択を付ける。
 

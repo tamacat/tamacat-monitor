@@ -37,7 +37,7 @@ tamacat-monitor の次の段階として、名称変更、既存ツールの活�
 
 ### 1.3 公開時の確認
 - 開発用の値（`docker/secrets/`、`.env`）がリポジトリに入っていないこと。
-- 依存ライブラリのライセンスが Apache-2.0 と矛盾しないこと（tamacat-dao・tamacat-httpd は Apache-2.0、Cloudscape は Apache-2.0、MySQL Connector/J は GPL-2.0 + FOSS 例外。Connector/J は利用者の環境で読み込むもので、配布物に含める場合は例外の条件に従う）。
+- 依存ライブラリのライセンスが Apache-2.0 と矛盾しないこと（tamacat-dao・tamacat-httpd は Apache-2.0、Svelte・qrcode-generator は MIT、MySQL Connector/J は GPL-2.0 + FOSS 例外。Connector/J は利用者の環境で読み込むもので、配布物に含める場合は例外の条件に従う）。
 
 ---
 

@@ -111,7 +111,7 @@
         <artifactId>maven-war-plugin</artifactId>
         <configuration>
           <webResources>
-            <!-- Cloudscape page bundles built by tamacat-monitor-ui (served under /static) -->
+            <!-- Svelte page bundles built by tamacat-monitor-ui (served under /static) -->
             <resource>
               <directory>../tamacat-monitor-ui/dist</directory>
               <excludes>

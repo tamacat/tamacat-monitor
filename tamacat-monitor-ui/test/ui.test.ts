@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { nearest, timeTicks, valueTicks } from '../src/svelte/ui/chart.ts';
-import { amountText, toInstants, toLocalInput } from '../src/svelte/ui/range.ts';
-import { applyFilter, applySort, choices, emptyFilter, mergePrefs, type Column } from '../src/svelte/ui/table.ts';
+import { nearest, timeTicks, valueTicks } from '../src/ui/chart.ts';
+import { amountText, toInstants, toLocalInput } from '../src/ui/range.ts';
+import { applyFilter, applySort, choices, emptyFilter, mergePrefs, type Column } from '../src/ui/table.ts';
 
 interface Row { name: string; status: string; n: number }
 const columns: Column<Row>[] = [

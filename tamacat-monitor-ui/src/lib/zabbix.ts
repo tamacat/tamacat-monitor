@@ -75,14 +75,6 @@ export function severityLabel(s: number): string {
   return t(`severity.${s}`);
 }
 
-/** Cloudscape status for a severity. */
-export function severityStatus(s: number): 'info' | 'warning' | 'error' | 'stopped' {
-  if (s >= 4) return 'error';
-  if (s >= 2) return 'warning';
-  if (s === 1) return 'info';
-  return 'stopped';
-}
-
 export function label(group: string, value: number | string): string {
   const key = `${group}.${value}`;
   const text = t(key);

@@ -12,7 +12,7 @@
   <artifactId>tamacat-monitor-ui</artifactId>
   <packaging>pom</packaging>
   <name>tamacat-monitor-ui</name>
-  <description>Cloudscape (React) page bundles built with esbuild into dist/static, packaged by tamacat-monitor-admin.</description>
+  <description>Svelte page bundles built with esbuild into dist/static, packaged by tamacat-monitor-admin.</description>
 
   <properties>
     <!-- mvn -Dskip.ui : skip npm (uses the existing dist/) -->

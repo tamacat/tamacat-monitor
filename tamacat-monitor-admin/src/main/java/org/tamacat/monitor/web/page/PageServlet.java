@@ -1,15 +1,12 @@
 package org.tamacat.monitor.web.page;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.json.Json;
 import jakarta.json.JsonObjectBuilder;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,7 +18,7 @@ import org.tamacat.monitor.web.Messages;
 import org.tamacat.monitor.web.WebSession;
 
 /**
- * Renders a page shell ({@code /WEB-INF/jsp/page.jsp}) that loads the Cloudscape bundle of the page.
+ * Renders a page shell ({@code /WEB-INF/jsp/page.jsp}) that loads the Svelte bundle of the page.
  * Page data comes from the JSON APIs; the shell only passes the bootstrap object
  * (user, CSRF token, locale, messages).
  */
@@ -34,13 +31,6 @@ public class PageServlet extends HttpServlet {
 	/** path, bundle name, title key, required role (null: any logged-in user) */
 	private record PageDef(String bundle, String titleKey, Role role) {
 	}
-
-	/** Pages migrated to Svelte (the same list as in build.mjs of tamacat-monitor-ui), shown after "?ui=svelte" until "?ui=classic" or the browser is closed. */
-	private static final Set<String> SVELTE_PAGES = Set.of("home", "problems", "hosts", "hostgroups", "items", "latest", "history", "alerts",
-			"proxies", "server", "actions", "servers", "users", "tenants", "account", "login");
-	private static final String UI = "ui";
-	private static final String UI_COOKIE = "tmon_ui";
-	private static final String SVELTE = "svelte";
 
 	private static final Map<String, PageDef> PAGES = Map.ofEntries(
 			Map.entry("", new PageDef("home", "nav.home", null)),
@@ -105,7 +95,7 @@ public class PageServlet extends HttpServlet {
 			boot.add("user", u.add("roles", roles));
 		}
 
-		req.setAttribute("page", svelte(req, res) && SVELTE_PAGES.contains(page.bundle()) ? "svelte/" + page.bundle() : page.bundle());
+		req.setAttribute("page", page.bundle());
 		req.setAttribute("locale", locale);
 		req.setAttribute("version", app.version());
 		req.setAttribute("pageTitle", messages.getOrDefault(page.titleKey(), page.titleKey()));
@@ -113,25 +103,6 @@ public class PageServlet extends HttpServlet {
 		req.setAttribute("noscript", messages.getOrDefault("app.noscript", "JavaScript is required."));
 		req.setAttribute("bootstrapJson", scriptSafe(boot.build().toString()));
 		req.getRequestDispatcher("/WEB-INF/jsp/page.jsp").forward(req, res);
-	}
-
-	/** The design chosen with the "ui" parameter, kept in a cookie (there are no server-side sessions). */
-	private static boolean svelte(HttpServletRequest req, HttpServletResponse res) {
-		String ui = req.getParameter(UI);
-		if (ui == null) {
-			Cookie[] cookies = req.getCookies();
-			return cookies != null && Arrays.stream(cookies)
-					.anyMatch(c -> c.getName().equals(UI_COOKIE) && c.getValue().equals(SVELTE));
-		}
-		boolean svelte = ui.equals(SVELTE);
-		Cookie cookie = new Cookie(UI_COOKIE, svelte ? SVELTE : "");
-		cookie.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
-		cookie.setHttpOnly(true);
-		cookie.setSecure(req.isSecure());
-		cookie.setAttribute("SameSite", "Strict");
-		cookie.setMaxAge(svelte ? -1 : 0);
-		res.addCookie(cookie);
-		return svelte;
 	}
 
 	/**
