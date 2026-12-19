@@ -102,7 +102,6 @@
       <button type="button" class="ghost" disabled={busy} onclick={back}>{t('login.back')}</button>
     {/if}
   </form>
-  <p class="muted small">{t('app.notice')}</p>
 </main>
 
 <style>
@@ -110,7 +109,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
     height: 100%;
     padding: 12vh 16px 16px;
     overflow: auto;
@@ -127,11 +125,6 @@
     justify-content: center;
   }
   .or {
-    text-align: center;
-  }
-  p {
-    max-width: 360px;
-    margin: 0;
     text-align: center;
   }
 </style>
