@@ -1,11 +1,12 @@
 import { mount, type Component } from 'svelte';
 
 import '@tamacat/svelte-ui/tokens.css';
+import './themes.css';
 
 import { t } from '../lib/boot';
 import { setLabels } from '@tamacat/svelte-ui/labels';
 import { setStorePrefix } from '@tamacat/svelte-ui/table';
-import { applyDisplay } from './display.ts';
+import { initDisplay } from './display.ts';
 
 /** Passes the application's messages to the shared components and shows the page. */
 export function start(page: Component): void {
@@ -55,6 +56,6 @@ export function start(page: Component): void {
     apply: t('ui.apply'),
     chartHelp: t('ui.chartHelp'),
   });
-  applyDisplay();
+  initDisplay();
   mount(page, { target: document.getElementById('root')! });
 }
