@@ -7,7 +7,7 @@
 
 - Java 25 / Jakarta Servlet 6.1 / JSP + JSTL
 - tamacat-httpd 1.7 + Tomcat Embedded 11
-- Cloudscape Design System（UI）
+- Svelte 5 + 自作の UI 部品
 - 統合管理 DB: MySQL、Zabbix DB: MySQL（PostgreSQL 対応予定）
 - Spring・PHP 不使用、依存ライブラリ最小
 
@@ -18,7 +18,7 @@
 | `tamacat-monitor-dao` | tamacat-dao 2.0 改良版（bind 専用 SQL、MySQL / PostgreSQL 方言、トランザクション、独自コネクションプール） |
 | `tamacat-monitor-core` | 設定、統合管理 DB、スキーマ移行、ユーザー・認証、監査ログ、暗号化 |
 | `tamacat-monitor-zabbix` | Zabbix DB アクセス（バージョン差の吸収）、Zabbix サーバー登録 |
-| `tamacat-monitor-ui` | Cloudscape（React）の画面バンドル（npm / esbuild） |
+| `tamacat-monitor-ui` | Svelte の画面バンドルと UI 部品（npm / esbuild） |
 | `tamacat-monitor-admin` | Servlet / JSP / JSON API（`monitor.war`） |
 
 ## ビルド
