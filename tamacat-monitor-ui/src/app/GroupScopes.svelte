@@ -13,10 +13,10 @@
   import { errorText } from '../lib/api';
   import { t } from '../lib/boot';
   import { searchServerHostGroups } from '../lib/zabbix';
-  import Field from '../ui/Field.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import RemoteMultiSelect from '../ui/RemoteMultiSelect.svelte';
-  import type { Choice } from '../ui/SearchList.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import RemoteMultiSelect from '@tamacat/svelte-ui/RemoteMultiSelect.svelte';
+  import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
 
   /** Host groups of several servers. They can be thousands: searched per server, and added as they are chosen. */
   let { rows = $bindable(), servers, empty }: { rows: GroupScope[]; servers: { id: number; name: string }[]; empty: string } = $props();

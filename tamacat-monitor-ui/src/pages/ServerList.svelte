@@ -5,9 +5,9 @@
   import { flash, flashNextPage } from '../app/flash.svelte.ts';
   import ReloadButton from '../app/ReloadButton.svelte';
   import Shell from '../app/Shell.svelte';
-  import Badge from '../ui/Badge.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import Badge from '@tamacat/svelte-ui/Badge.svelte';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { checkText, modeText, savedMessage } from './server-api.ts';
   import ServerCheck from './ServerCheck.svelte';
   import ServerForm from './ServerForm.svelte';

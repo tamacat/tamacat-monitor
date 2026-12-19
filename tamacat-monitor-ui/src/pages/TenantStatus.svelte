@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import type { Tenant } from './tenant-api.ts';
 
   let { status }: { status: Tenant['status'] } = $props();

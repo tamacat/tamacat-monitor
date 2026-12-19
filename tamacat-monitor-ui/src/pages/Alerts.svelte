@@ -6,11 +6,11 @@
   import ServerErrors from '../app/ServerErrors.svelte';
   import ServerMultiSelect from '../app/ServerMultiSelect.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import DateRange from '../ui/DateRange.svelte';
-  import { DAY, toInstants, type Period, type Unit } from '../ui/range.ts';
-  import Status from '../ui/Status.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import DateRange from '@tamacat/svelte-ui/DateRange.svelte';
+  import { DAY, toInstants, type Period, type Unit } from '@tamacat/svelte-ui/range';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
 
   interface Alert {
     alertId: number;

@@ -2,9 +2,9 @@
   import { api, ApiError, errorText, setCsrfToken } from '../lib/api';
   import { boot, t, url } from '../lib/boot';
   import { getPasskey, passkeysSupported } from '../lib/webauthn';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Icon from '../ui/Icon.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
 
   interface LoginResponse {
     user?: { mustChangePassword: boolean };

@@ -4,8 +4,8 @@
   import { t } from '../lib/boot';
   import { label, resolveHostGroups, resolveHosts, resolveRecipients } from '../lib/zabbix';
   import { Names } from '../app/names.svelte.ts';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
   import { CONDITION, newCondition, newOperation, type ActionInput, type Phase } from './action-api.ts';
   import ActionConditionRow from './ActionConditionRow.svelte';
   import ActionOperationForm from './ActionOperationForm.svelte';

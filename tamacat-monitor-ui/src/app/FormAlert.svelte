@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Alert from '../ui/Alert.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
 
   /** The error of a dialog; scrolled into view, since the dialog can be longer than the window. */
   let { text }: { text: string } = $props();

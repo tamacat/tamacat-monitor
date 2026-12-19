@@ -285,7 +285,7 @@ ZabbixGateway gw = ZabbixGatewayFactory.create(server);  // dbversion 検出 + �
 
 - **JSP** が画面シェル（ヘッダ、ナビゲーション、認証状態、CSRF トークン、ロケール、初期データ）を描画する。
 - 各画面は **Svelte 5** で作り、`tamacat-monitor-ui` で esbuild によりページ単位にバンドルして JSP に埋め込む。UI ライブラリは使わず、ブラウザー標準の要素（`<dialog>`、`<select>` など）を基にした自作の部品を使う。ソースの構成：
-  - `src/ui`：共通の UI 部品。アプリに依存しない（文言は `labels.ts` で受け取る）。デザインの値（色・文字・間隔）は `tokens.css`。ほかのアプリでも使えるように別リポジトリへ切り出す予定
+  - `@tamacat/svelte-ui`：共通の UI 部品。別リポジトリ [tamacat-svelte-ui](https://github.com/tamacat/tamacat-svelte-ui) にあり、ほかのアプリとも共有する。アプリに依存しない（文言は `setLabels` で渡す）。デザインの値（色・文字・間隔）は `tokens.css`。GitHub Release のパッケージを URL で指定し、内容は `package-lock.json` のハッシュで固定する。更新は URL のバージョンを手で変える（Dependabot の対象外）
   - `src/app`：画面の枠（ナビゲーション、メッセージ）と、複数の画面で使うアプリ固有の部品
   - `src/pages`：画面。`<画面名>.ts` がバンドルの入口
   - `src/lib`：API 呼び出し、初期データ、WebAuthn など画面に依存しない処理

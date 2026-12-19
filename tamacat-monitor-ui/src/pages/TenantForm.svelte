@@ -4,8 +4,8 @@
   import { t } from '../lib/boot';
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Modal from '../ui/Modal.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
   import { STATUSES, type Tenant } from './tenant-api.ts';
 
   /** Creates a tenant, or changes {@code tenant}. */

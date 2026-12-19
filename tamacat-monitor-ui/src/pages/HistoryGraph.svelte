@@ -4,12 +4,12 @@
   import { api } from '../lib/api';
   import { boot, t } from '../lib/boot';
   import { formatBucket, formatNumber, withItems } from '../lib/values';
-  import Alert from '../ui/Alert.svelte';
-  import type { Series } from '../ui/chart.ts';
-  import Icon from '../ui/Icon.svelte';
-  import LineChart from '../ui/LineChart.svelte';
-  import { toInstants, type Period } from '../ui/range.ts';
-  import Spinner from '../ui/Spinner.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import type { Series } from '@tamacat/svelte-ui/chart';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import LineChart from '@tamacat/svelte-ui/LineChart.svelte';
+  import { toInstants, type Period } from '@tamacat/svelte-ui/range';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
   import { itemLabel, problemText, type GraphSeries } from './history-api.ts';
 
   let { serverId, itemIds, period, multiHost, onperiod }: {

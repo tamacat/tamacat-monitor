@@ -1,6 +1,6 @@
 <script lang="ts">
   import { errorText } from '../lib/api';
-  import Modal from '../ui/Modal.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
   import FormAlert from './FormAlert.svelte';
 
   /** Asks before something that cannot be undone, then does it; a failure is shown in the dialog. */

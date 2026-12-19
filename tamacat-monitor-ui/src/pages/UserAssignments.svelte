@@ -5,10 +5,10 @@
   import type { UserDetail, ZabbixServer } from '../lib/types';
   import FormAlert from '../app/FormAlert.svelte';
   import GroupScopes from '../app/GroupScopes.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Modal from '../ui/Modal.svelte';
-  import MultiSelect from '../ui/MultiSelect.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
+  import MultiSelect from '@tamacat/svelte-ui/MultiSelect.svelte';
 
   /** Servers a server administrator manages, and host groups operators and viewers may see. */
   let { detail, servers, onclose, ondone }: { detail: UserDetail; servers: ZabbixServer[]; onclose: () => void; ondone: () => void } = $props();

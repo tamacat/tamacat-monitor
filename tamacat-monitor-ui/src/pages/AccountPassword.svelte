@@ -5,8 +5,8 @@
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
   import NewPassword from '../app/NewPassword.svelte';
-  import Field from '../ui/Field.svelte';
-  import Section from '../ui/Section.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
 
   /** Changes the own password; {@code forced}: required before anything else. */
   let { forced }: { forced: boolean } = $props();

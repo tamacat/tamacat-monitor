@@ -4,8 +4,8 @@
   import { flash, flashNextPage } from '../app/flash.svelte.ts';
   import ReloadButton from '../app/ReloadButton.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import type { Tenant } from './tenant-api.ts';
   import TenantForm from './TenantForm.svelte';
   import TenantStatus from './TenantStatus.svelte';

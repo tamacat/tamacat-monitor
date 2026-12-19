@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Icon from '../ui/Icon.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
 
   let { tags = $bindable() }: { tags: { tag: string; value: string }[] } = $props();
 </script>

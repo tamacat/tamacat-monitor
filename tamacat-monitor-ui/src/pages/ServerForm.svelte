@@ -5,11 +5,11 @@
   import type { TestResult, ZabbixServer } from '../lib/types';
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import Modal from '../ui/Modal.svelte';
-  import Spinner from '../ui/Spinner.svelte';
-  import Status from '../ui/Status.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import { serverInput } from './server-api.ts';
 
   /** Registers a server, or changes {@code server}. */

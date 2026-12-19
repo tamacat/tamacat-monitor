@@ -4,11 +4,11 @@
   import { isNumeric, MAX_ITEMS, withItems, type ItemRef } from '../lib/values';
   import { itemHref } from '../lib/zabbix';
   import Shell from '../app/Shell.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import DateRange from '../ui/DateRange.svelte';
-  import { DAY, toInstants, type Period, type Unit } from '../ui/range.ts';
-  import Spinner from '../ui/Spinner.svelte';
-  import Tabs from '../ui/Tabs.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import DateRange from '@tamacat/svelte-ui/DateRange.svelte';
+  import { DAY, toInstants, type Period, type Unit } from '@tamacat/svelte-ui/range';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
+  import Tabs from '@tamacat/svelte-ui/Tabs.svelte';
   import { itemLabel, MAX_GRAPH_DAYS, MAX_VALUE_DAYS, problemText } from './history-api.ts';
   import HistoryGraph from './HistoryGraph.svelte';
   import HistoryValues from './HistoryValues.svelte';

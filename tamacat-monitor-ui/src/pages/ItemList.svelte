@@ -9,9 +9,9 @@
   import { useServers, writableServers } from '../app/servers.svelte.ts';
   import ServerSelect from '../app/ServerSelect.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Choice } from '../ui/SearchList.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { statusText, type Item } from './item-api.ts';
   import ItemDialogs from './ItemDialogs.svelte';
   import ItemStatus from './ItemStatus.svelte';

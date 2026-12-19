@@ -3,9 +3,9 @@
   import { boot, t } from '../lib/boot';
   import { flash } from '../app/flash.svelte.ts';
   import Shell from '../app/Shell.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Section from '../ui/Section.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
   import AccountMfa from './AccountMfa.svelte';
   import AccountPasskeys from './AccountPasskeys.svelte';
   import AccountPassword from './AccountPassword.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/boot';
   import type { ServerRef } from '../lib/zabbix';
-  import MultiSelect from '../ui/MultiSelect.svelte';
+  import MultiSelect from '@tamacat/svelte-ui/MultiSelect.svelte';
   import { useServers } from './servers.svelte.ts';
 
   /** Accessible Zabbix servers (or the given ones of them); none chosen means all. */

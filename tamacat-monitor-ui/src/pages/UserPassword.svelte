@@ -5,7 +5,7 @@
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
   import NewPassword from '../app/NewPassword.svelte';
-  import Modal from '../ui/Modal.svelte';
+  import Modal from '@tamacat/svelte-ui/Modal.svelte';
 
   /** Sets a password for a user, who must change it at the next sign-in. */
   let { user, onclose, ondone }: { user: User; onclose: () => void; ondone: () => void } = $props();

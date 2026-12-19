@@ -142,4 +142,4 @@
 
 ### UI の Svelte への移行
 - [x] T-1301 全画面を React + Cloudscape から Svelte 5 + 自作の UI 部品に移行し、React と Cloudscape を削除。1 画面の読み込み量（gzip）は 450〜790 KB から 40〜70 KB に減少
-- [ ] T-1302 UI 部品（`tamacat-monitor-ui/src/ui`）を別リポジトリに切り出し、ほかのアプリと共通で使えるようにする
+- [x] T-1302 UI 部品（`tamacat-monitor-ui/src/ui`）を別リポジトリ [tamacat-svelte-ui](https://github.com/tamacat/tamacat-svelte-ui) に切り出し、ほかのアプリと共通で使えるようにする

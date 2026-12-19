@@ -5,8 +5,8 @@
   import { flash, flashNextPage } from '../app/flash.svelte.ts';
   import ReloadButton from '../app/ReloadButton.svelte';
   import Shell from '../app/Shell.svelte';
-  import DataTable from '../ui/DataTable.svelte';
-  import type { Column } from '../ui/table.ts';
+  import DataTable from '@tamacat/svelte-ui/DataTable.svelte';
+  import type { Column } from '@tamacat/svelte-ui/table';
   import { secondFactorText, statusText } from './user-api.ts';
   import UserForm from './UserForm.svelte';
   import UserRoles from './UserRoles.svelte';

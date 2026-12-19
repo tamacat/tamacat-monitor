@@ -5,10 +5,10 @@
   import { flash } from '../app/flash.svelte.ts';
   import { formErrors } from '../app/form-errors.ts';
   import FormAlert from '../app/FormAlert.svelte';
-  import Alert from '../ui/Alert.svelte';
-  import Field from '../ui/Field.svelte';
-  import Section from '../ui/Section.svelte';
-  import Status from '../ui/Status.svelte';
+  import Alert from '@tamacat/svelte-ui/Alert.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import Section from '@tamacat/svelte-ui/Section.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
 
   /**
    * Two-factor authentication of the own account (T-602): set up with an authenticator app (QR code or

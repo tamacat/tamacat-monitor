@@ -4,8 +4,8 @@
   import { isNumeric } from '../lib/values';
   import { label, searchHosts } from '../lib/zabbix';
   import TagEditor from '../app/TagEditor.svelte';
-  import Field from '../ui/Field.svelte';
-  import RemoteSelect from '../ui/RemoteSelect.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
+  import RemoteSelect from '@tamacat/svelte-ui/RemoteSelect.svelte';
   import { TRAPPER, TYPES, VALUE_TYPES, type ItemInput } from './item-api.ts';
 
   /** Fields of an item. The host, key, type and type of information of an existing item are fixed. */

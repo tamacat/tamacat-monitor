@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Status from '../ui/Status.svelte';
+  import Status from '@tamacat/svelte-ui/Status.svelte';
   import { statusText, type Action } from './action-api.ts';
 
   let { action }: { action: Action } = $props();

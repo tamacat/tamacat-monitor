@@ -1,6 +1,6 @@
 import { t } from '../lib/boot';
 import { isNumeric } from '../lib/values';
-import type { Choice } from '../ui/SearchList.svelte';
+import type { Choice } from '@tamacat/svelte-ui/SearchList.svelte';
 
 export interface Item {
   itemId: number;

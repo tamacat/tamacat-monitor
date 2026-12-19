@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Icon from '../ui/Icon.svelte';
-  import Spinner from '../ui/Spinner.svelte';
+  import Icon from '@tamacat/svelte-ui/Icon.svelte';
+  import Spinner from '@tamacat/svelte-ui/Spinner.svelte';
 
   let { loading, onclick }: { loading: boolean; onclick: () => void } = $props();
 </script>

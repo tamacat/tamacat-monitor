@@ -8,7 +8,7 @@
 
 <script lang="ts">
   import { t } from '../lib/boot';
-  import Field from '../ui/Field.svelte';
+  import Field from '@tamacat/svelte-ui/Field.svelte';
 
   let { value = $bindable(), label, error, mismatch }: {
     value: PasswordInput;
