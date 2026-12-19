@@ -28,7 +28,7 @@ tamacat-monitor の次の段階として、名称変更、既存ツールの活�
 ### 1.2 商標・非公式の表記（Q-06）
 [Zabbix Trademark Policy](https://www.zabbix.com/trademark) による（2026-11 時点で確認）。
 - 製品名・ドメイン・ロゴに「Zabbix」「ABBIX」を含めない。オープンソースの「… for Zabbix」は許可された使い方として例示されている。
-- README・画面のフッター・ドキュメントに次の 2 つを書く。
+- README・サインイン後の画面のメニュー下部・ドキュメントに次の 2 つを書く。サインイン画面には Zabbix の名前が出ないので書かない。
   - 非公式であること:「tamacat-monitor は Zabbix LLC とは関係のない非公式のサードパーティー製品です。」
   - 商標の表記:「Zabbix is a registered trademark of Zabbix LLC.」
 - Zabbix のロゴは使わない。「Zabbix server / agent / solution / services」のように Zabbix と組み合わせた名前を製品名に使わない。
